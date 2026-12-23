@@ -1,93 +1,52 @@
-# Personal Portfolio Website
+# Prasham Desai — The Architect of Play
 
-A modern, interactive, and fully responsive personal portfolio website built with React.js. It is designed to showcase projects, skills, and professional experience with smooth animations and a premium user experience.
+Portfolio site with a playable demo (A* pathfinding on a Three.js greybox level), case studies for 16 projects, and a résumé page.
 
-## ✨ Features
+## Stack
 
-- **Modern UI/UX**: Clean and contemporary design with a focus on readability and visual appeal.
-- **Smooth Animations**: Powered by [Framer Motion](https://www.framer.com/motion/) for delightful page transitions, scroll animations, and interactive elements.
-- **Custom Cursor**: Enhances interactivity and gives a unique feel to the website.
-- **Loading Screen**: A sleek initial loading experience before revealing the content.
-- **Responsive Design**: Flawlessly adapts to all screen sizes, from mobile devices to large desktop monitors.
-- **Dynamic Routing**: Built with `react-router-dom` for seamless navigation between the home page and detailed project views.
-- **Sections Included**:
-  - **Hero**: Impactful introduction.
-  - **Projects**: Showcase of past and current work with detailed views.
-  - **Skills**: Highlighting technical proficiencies.
-  - **Experience**: Professional timeline.
-  - **About**: Personal background and journey.
-  - **Contact**: Get in touch section.
+- React 18 and React Router 6 (hash routing), built with Create React App
+- GSAP (ScrollTrigger, SplitText) for motion, Lenis for desktop smooth scrolling
+- Three.js, loaded lazily for the chrome hero scene (`src/lib/heroScene.js`) and the pathfinding demo
+- EmailJS for the contact form
+- Self-hosted Google Fonts: Bricolage Grotesque, Figtree
+- Deployed to Cloudflare as static assets (`wrangler.toml`)
 
-## 🛠️ Technologies Used
+## Run it
 
-- **Framework**: [React 18](https://react.dev/)
-- **Routing**: [React Router v6](https://reactrouter.com/)
-- **Animations**: [Framer Motion](https://www.framer.com/motion/)
-- **Scroll Effects**: `react-intersection-observer`
-- **Number Counters**: `react-countup`
-- **Styling**: Standard CSS (`styles/globals.css`)
-- **Build Tool**: Create React App (`react-scripts`)
-
-## 🚀 Getting Started
-
-To get a local copy up and running, follow these simple steps.
-
-### Prerequisites
-
-You will need [Node.js](https://nodejs.org/) and npm installed on your machine.
-
-### Installation
-
-1. **Clone the repository** (if you haven't already):
-   ```bash
-   git clone <your-repo-url>
-   ```
-
-2. **Navigate to the project directory**:
-   ```bash
-   cd Portfolio
-   ```
-
-3. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-4. **Start the development server**:
-   ```bash
-   npm run dev
-   # or
-   npm start
-   ```
-
-5. **Open your browser**:
-   Navigate to `http://localhost:3000` to view the application.
-
-## 📁 Project Structure
-
-```text
-src/
-├── assets/        # Images, icons, and other static files
-├── components/    # Reusable UI components (Hero, Navbar, About, etc.)
-├── data/          # JSON or JS data files for projects, skills, etc.
-├── pages/         # Top-level page views (Home, ProjectDetail)
-├── styles/        # Global stylesheets (e.g., globals.css)
-├── App.jsx        # Main application component & routing logic
-└── index.js       # React application entry point
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # output in build/
 ```
 
-## 📜 Scripts
+## Edit content
 
-In the project directory, you can run:
+| What | Where |
+| --- | --- |
+| Name, links, roles, history | `src/data/profile.js` |
+| Projects and case studies | `src/data/projects.js` |
+| Skill groups | `src/data/skills.js` |
+| Résumé project bullets | `src/pages/Resume.jsx` |
+| Résumé PDF | `public/Prasham_Desai_Resume.pdf` |
+| Colours and type | top of `src/styles/globals.css` |
+| Featured projects and their shots | top of `src/components/Projects.jsx` |
 
-- `npm run dev` or `npm start`: Runs the app in development mode.
-- `npm run build`: Builds the app for production to the `build` folder. It correctly bundles React in production mode and optimizes the build for the best performance.
-- `npm test`: Launches the test runner in the interactive watch mode.
+## Images
 
-## 🤝 Contributing
+Put originals in `src/assets/` (banners, icons, `screenshots/<Game>/`). The site serves
+the smaller copies in `src/media/`. To regenerate them after adding artwork:
 
-Contributions, issues, and feature requests are welcome! Feel free to check the issues page if you want to contribute.
+```bash
+pip install Pillow
+python scripts/optimize-media.py
+```
 
-## 📝 License
+For a new project, add it to the `PROJECTS` table in that script and to `src/data/projects.js`.
 
-This project is open-source and available under the MIT License.
+## Accessibility and performance notes
+
+- With "reduce motion" turned on, there is no smooth scrolling or entrance animation, and the level renders still frames.
+- Without WebGL the hero shows a drawn grid; all content stays available.
+- The level stops rendering when off screen or when the tab is hidden.
+
+Colours live in `src/styles/skin.css`; the light each game adds is in `src/data/gameThemes.js`.

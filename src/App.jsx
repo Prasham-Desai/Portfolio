@@ -1,80 +1,115 @@
-import { useState, useEffect } from 'react';
-import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { Component, lazy, Suspense, useEffect, useState } from 'react';
+import { HashRouter, Routes, Route, useLocation, Link } from 'react-router-dom';
 
-import CustomCursor from './components/CustomCursor';
-import LoadingScreen from './components/LoadingScreen';
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/figtree';
+import './styles/skin.css';
+import './styles/globals.css';
+import './styles/home.css';
+import './styles/pages.css';
+
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import CustomCursor from './components/CustomCursor';
+import LoadingScreen from './components/LoadingScreen';
+import PageTransition from './components/PageTransition';
 import Home from './pages/Home';
-import ProjectDetail from './pages/ProjectDetail';
-import ProjectsPage from './pages/ProjectsPage';
-import Resume from './pages/Resume';
+import { ScrollTrigger } from './lib/motion';
+import { startTilt } from './lib/tilt';
+import { startSmoothScroll, scrollToId, scrollToTop } from './lib/scroll';
 
-import './styles/globals.css';
+const ProjectsPage = lazy(() => import('./pages/ProjectsPage'));
+const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
+const Resume = lazy(() => import('./pages/Resume'));
 
-const PageTransition = ({ children }) => {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 24, filter: 'blur(2px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      exit={{ opacity: 0, y: -12, filter: 'blur(0px)' }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
-};
+const NotFound = () => (
+  <div className="wrap notfound">
+    <p className="label">Error 404</p>
+    <h1 className="display">Out of bounds</h1>
+    <p>This page is not part of the level.</p>
+    <Link className="btn btn-solid" to="/">Back to start</Link>
+  </div>
+);
 
-const AppContent = () => {
+class Boundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="wrap notfound">
+        <p className="label">Load error</p>
+        <p>This page did not load. Check your connection and try again.</p>
+        <button type="button" className="btn btn-solid" onClick={() => window.location.reload()}>Reload</button>
+      </div>
+    );
+  }
+}
+
+const Shell = () => {
   const location = useLocation();
 
-  // Handle scroll on route or hash change
+  useEffect(() => startSmoothScroll(), []);
+  useEffect(() => startTilt(), []);
+
   useEffect(() => {
-    if (location.hash) {
-      const id = location.hash.slice(1);
-      // Wait for AnimatePresence mode="wait" (duration: 0.55s) to unmount old page and mount new page
-      setTimeout(() => {
-        const el = document.getElementById(id);
-        if (el) {
-          const nav = document.querySelector('.site-nav');
-          const navHeight = nav ? nav.getBoundingClientRect().height : 0;
-          const paddingTop = parseFloat(window.getComputedStyle(el).paddingTop) || 0;
-          const top = el.getBoundingClientRect().top + window.scrollY - navHeight + paddingTop - 50;
-          window.scrollTo({ top, behavior: 'smooth' });
-        }
-      }, 600);
-    } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+    const id = location.hash.slice(1);
+    let timer;
+    let tries = 0;
+    // Lazy pages mount late, so keep looking for the anchor for a moment.
+    const seek = () => {
+      ScrollTrigger.refresh();
+      if (!scrollToId(id, { immediate: tries > 0 }) && tries < 20) {
+        tries += 1;
+        timer = setTimeout(seek, 80);
+      }
+    };
+    if (id) timer = setTimeout(seek, 60);
+    else {
+      scrollToTop(true);
+      timer = setTimeout(() => ScrollTrigger.refresh(), 250);
     }
-  }, [location.pathname, location.hash]);
+    return () => clearTimeout(timer);
+  }, [location.pathname, location.hash, location.key]);
+
+  useEffect(() => {
+    document.fonts?.ready.then(() => ScrollTrigger.refresh());
+  }, []);
 
   return (
     <>
+      <button type="button" className="skip" onClick={() => document.getElementById('main').focus()}>Skip to content</button>
       <Navbar />
-      <AnimatePresence mode="wait">
-        <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<PageTransition><Home /></PageTransition>} />
-          <Route path="/projects" element={<PageTransition><ProjectsPage /></PageTransition>} />
-          <Route path="/project/:id" element={<PageTransition><ProjectDetail /></PageTransition>} />
-          <Route path="/resume" element={<PageTransition><Resume /></PageTransition>} />
-        </Routes>
-      </AnimatePresence>
+      <main id="main" tabIndex={-1}>
+        <div className="page" key={location.pathname}>
+          <Boundary key={location.pathname}>
+            <Suspense fallback={<div className="page-loading" role="status"><span>Loading</span></div>}>
+              <Routes location={location}>
+                <Route path="/" element={<Home />} />
+                <Route path="/projects" element={<ProjectsPage />} />
+                <Route path="/project/:id" element={<ProjectDetail />} />
+                <Route path="/resume" element={<Resume />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </Boundary>
+        </div>
+      </main>
       <Footer />
+      <PageTransition />
     </>
   );
 };
 
 const App = () => {
-  const [loaded, setLoaded] = useState(false);
-
+  const [ready, setReady] = useState(false);
   return (
     <HashRouter>
+      <LoadingScreen onDone={() => setReady(true)} />
+      <div className={ready ? 'app is-ready' : 'app'}>
+        <Shell />
+      </div>
       <CustomCursor />
-      <LoadingScreen onComplete={() => setLoaded(true)} />
-      {/* Key forces complete remount after loading screen, so IntersectionObserver
-          triggers cleanly on first visit (fixes whileInView / useInView not firing). */}
-      {loaded && <AppContent key="app-loaded" />}
     </HashRouter>
   );
 };

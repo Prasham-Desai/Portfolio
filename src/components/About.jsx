@@ -1,316 +1,50 @@
-import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { portrait, getMedia } from '../data/projectAssets';
+import { projects } from '../data/projects';
+import { education, profile } from '../data/profile';
 
-const timelineItems = [
-  {
-    year: '2022',
-    title: 'CS Degree Begins',
-    body: 'Enrolled at LJ Institute of Engineering & Technology, Ahmedabad. Started combining CS fundamentals with game dev experiments.',
-    color: '#00d4ff',
-    icon: '▸',
-  },
-  {
-    year: '2023',
-    title: 'First game',
-    body: 'Discovered Unity while studying CS. Built a simple 2D platformer in a weekend and got hooked instantly.',
-    color: '#b44fff',
-    icon: '▸',
-  },
-  {
-    year: '2024',
-    title: 'Shipping Consistently',
-    body: 'Shipped games across puzzle, arcade, and multiplayer genres. Integrated Firebase, AdMob, Photon, and custom backend systems.',
-    color: '#00ff88',
-    icon: '▸',
-  },
-  {
-    year: '2025',
-    title: 'Addressables & DOTS',
-    body: 'Built UFO.io with Addressables and remote scene loading. Adopted DOTS/ECS architecture and started exploring AR/VR and engine-level optimization.',
-    color: '#ff6b6b',
-    icon: '▸',
-  },
-  {
-    year: 'Now',
-    title: 'Looking Forward',
-    body: 'Transitioning to Unreal Engine 5, building hands-on gameplay prototypes and systems. Exploring Blueprint scripting, Unreal C++, AI, UMG, Chaos Vehicles, Paper2D, animation, and engine architecture through independent projects.',
-    color: '#00d4ff',
-    icon: '◈',
-  },
-];
+const About = () => (
+  <section id="about" className="screen about dusk" aria-labelledby="about-title">
+    <div className="wrap bento">
+      <figure className="tile tile-photo" data-reveal="left">
+        <img src={portrait} width="768" height="960" alt="Prasham Desai standing in front of snow-covered mountains" loading="lazy" />
+        <figcaption><strong>{profile.name}</strong>{profile.location}</figcaption>
+      </figure>
 
-const About = () => {
-  return (
-    <section id="about" className="about-section" style={{
-      padding: 'var(--section-space) 0',
-      background: 'var(--color-bg)',
-      position: 'relative',
-      overflow: 'hidden',
-    }}>
-      {/* Decorative blur */}
-      <div style={{
-        position: 'absolute',
-        left: -200,
-        top: '30%',
-        width: 600,
-        height: 600,
-        borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(0,212,255,0.04) 0%, transparent 70%)',
-        pointerEvents: 'none',
-      }} />
-
-      <div className="container">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-40px' }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          style={{ marginBottom: 80 }}
-        >
-          <div className="section-label">The Story</div>
-          <h2 style={{
-            fontFamily: "'Space Grotesk', sans-serif",
-            fontSize: 'clamp(2.2rem, 5vw, 3.4rem)',
-            fontWeight: 800,
-            letterSpacing: '-0.03em',
-            color: '#f0f0f8',
-            lineHeight: 1.1,
-            maxWidth: 500,
-          }}>
-            About
-            <br />
-            <span style={{
-              background: 'linear-gradient(135deg, #b44fff, #00d4ff)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}>
-              Prasham Desai
-            </span>
-          </h2>
-        </motion.div>
-
-        <div className="about-layout" style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: 80,
-          alignItems: 'start',
-        }}>
-          {/* Left: Bio cards */}
-          <div>
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              style={{
-                background: 'rgba(17,17,32,0.7)',
-                border: '1px solid rgba(255,255,255,0.06)',
-                borderRadius: 16,
-                padding: 32,
-                marginBottom: 20,
-                boxShadow: 'inset 2px 0 0 rgba(0,212,255,0.35)',
-              }}
-            >
-              <p style={{
-                fontFamily: "'Inter', sans-serif",
-                fontSize: '1.08rem',
-                color: '#c0c0d0',
-                lineHeight: 1.85,
-                marginBottom: 20,
-              }}>
-                Game Developer with professional Unity experience and a growing specialization in Unreal Engine. I build gameplay systems, multiplayer features, AI, UI, and interactive experiences with a focus on clean architecture and performance.
-              </p>
-              <p style={{
-                fontFamily: "'Inter', sans-serif",
-                fontSize: '0.97rem',
-                color: '#c0c0d0',
-                lineHeight: 1.7,
-                marginBottom: 20,
-              }}>
-                With a professional background in Unity, I’m now expanding into Unreal Engine through hands-on development with Blueprints, C++, gameplay systems, and engine architecture.              </p>
-              <p style={{
-                fontFamily: "'Inter', sans-serif",
-                fontSize: '0.97rem',
-                color: '#8888aa',
-                lineHeight: 1.85,
-              }}>
-                I build with purpose - performant systems, responsive gameplay, and interactions that feel intentional.              </p>
-            </motion.div>
-
-            {/* Credential cards */}
-            <div className="about-credentials" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              {[
-                { label: 'Education', value: 'BE Computer Science', sub: 'LJIET, Ahmedabad', color: '#00d4ff' },
-                { label: 'Specialty', value: 'Mobile Games', sub: 'Android & iOS', color: '#ffd700' },
-                { label: 'Engine', value: 'Unity 3D/2D', sub: '2021 – 2023 LTS', color: '#b44fff' },
-                { label: 'Approach', value: 'DOTS + OOP', sub: 'Performance-first', color: '#00ff88' },
-              ].map((card, i) => (
-                <motion.div
-                  key={card.label}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-40px' }}
-                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: Math.min(i * 0.06 + 0.15, 0.5) }}
-                  whileHover={{ borderColor: `${card.color}40` }}
-                  style={{
-                    padding: '16px 20px',
-                    background: 'rgba(13,13,26,0.6)',
-                    border: '1px solid rgba(255,255,255,0.05)',
-                    borderRadius: 12,
-                    boxShadow: `inset 2px 0 0 ${card.color}50`,
-                  }}
-                >
-                  <div style={{
-                    fontFamily: "'JetBrains Mono', monospace",
-                    fontSize: '0.68rem',
-                    color: card.color,
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                    marginBottom: 6,
-                  }}>
-                    {card.label}
-                  </div>
-                  <div style={{
-                    fontFamily: "'Space Grotesk', sans-serif",
-                    fontSize: '0.97rem',
-                    fontWeight: 600,
-                    color: '#f0f0f8',
-                    marginBottom: 3,
-                  }}>
-                    {card.value}
-                  </div>
-                  <div style={{
-                    fontFamily: "'Inter', sans-serif",
-                    fontSize: '0.82rem',
-                    color: '#444460',
-                  }}>
-                    {card.sub}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right: Timeline */}
-          <div>
-            <div style={{ position: 'relative' }}>
-              {timelineItems.map((item, i) => (
-                <motion.div
-                  key={item.year}
-                  initial={{ opacity: 0, x: 20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, margin: '-40px' }}
-                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: Math.min(i * 0.06, 0.36) }}
-                  style={{
-                    display: 'flex',
-                    gap: 24,
-                    marginBottom: 32,
-                    position: 'relative',
-                  }}
-                >
-                  {/* Segment line to next node */}
-                  {i < timelineItems.length - 1 && (
-                    <div style={{
-                      position: 'absolute',
-                      left: 16,
-                      top: 16, /* Center of current dot */
-                      bottom: -48, /* Crosses 32px gap + arrives exactly at 16px center of next dot */
-                      width: 1,
-                      background: `linear-gradient(to bottom, ${item.color}80, ${timelineItems[i + 1].color}80)`,
-                      zIndex: 0,
-                    }} />
-                  )}
-
-                  {/* Dot */}
-                  <div style={{
-                    width: 33,
-                    height: 33,
-                    borderRadius: '50%',
-                    background: `${item.color}15`,
-                    border: `1px solid ${item.color}40`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    fontSize: '0.6rem',
-                    color: item.color,
-                    position: 'relative',
-                    zIndex: 1,
-                  }}>
-                    {item.icon}
-                  </div>
-
-                  {/* Content */}
-                  <div style={{ paddingTop: 4 }}>
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      marginBottom: 6,
-                    }}>
-                      <span style={{
-                        fontFamily: "'JetBrains Mono', monospace",
-                        fontSize: '0.72rem',
-                        color: item.color,
-                        letterSpacing: '0.05em',
-                      }}>
-                        {item.year}
-                      </span>
-                      <div style={{ height: 1, width: 20, background: `${item.color}40` }} />
-                    </div>
-                    <div style={{
-                      fontFamily: "'Space Grotesk', sans-serif",
-                      fontSize: '1.05rem',
-                      fontWeight: 600,
-                      color: '#f0f0f8',
-                      marginBottom: 6,
-                    }}>
-                      {item.title}
-                    </div>
-                    <p style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontSize: '0.92rem',
-                      color: '#8888aa',
-                      lineHeight: 1.7,
-                    }}>
-                      {item.body}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="tile tile-say" data-reveal="tilt">
+        <h2 id="about-title">I like games that hold together: rules that make sense, systems that talk to each other cleanly, and controls that feel <em>right</em> the moment you touch them.</h2>
       </div>
 
-      <style>{`
-        @media (max-width: 980px) {
-          #about .about-layout {
-            grid-template-columns: 1fr !important;
-            gap: 40px !important;
-          }
-        }
+      <div className="tile tile-bio" data-reveal="zoom">
+        <p>Game Developer with professional Unity experience, now building in Unreal Engine 5. I work on gameplay systems, multiplayer features, AI, UI and interactive experiences.</p>
+        <p>At Parsewave I take games from concept and rules through gameplay, art, UI, audio, testing and packaging, using AI-assisted production workflows. Before that, I shipped mobile titles on Android and iOS at IndiaNIC.</p>
+      </div>
 
-        @media (max-width: 560px) {
-          #about .about-credentials {
-            grid-template-columns: 1fr !important;
-          }
-        }
+      <div className="tile tile-stat" data-reveal="right">
+        <strong><span data-count="120">120</span>+</strong>
+        <span>games created in Unreal Engine 5 with AI tools at Parsewave</span>
+      </div>
 
-        @media (max-width: 480px) {
-          #about .about-layout > div:first-child > div:first-child {
-            padding: 24px 20px !important;
-          }
+      <dl className="tile tile-facts" data-reveal="tilt">
+        <div><dt>Engines</dt><dd>Unreal Engine 5, Unity</dd></div>
+        <div><dt>Languages</dt><dd>C++, C#, Blueprints, Python tooling</dd></div>
+        <div><dt>Education</dt><dd>{education.degree.replace('Bachelor of Engineering', 'BE')}, LJIET</dd></div>
+      </dl>
 
-          #about .about-layout > div:last-child > div > div {
-            gap: 18px !important;
-            margin-bottom: 24px !important;
-          }
-        }
-      `}</style>
-    </section>
-  );
-};
+      <div className="tile tile-games" data-reveal="right">
+        <p>{projects.length} projects to look through</p>
+        <ul data-stagger="pop">
+          {projects.map((p) => (
+            <li key={p.id}>
+              <Link to={`/project/${p.id}`} aria-label={p.title} data-cursor={p.title}>
+                <img src={getMedia(p.id).icon.src} width="96" height="96" alt="" loading="lazy" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+);
 
 export default About;

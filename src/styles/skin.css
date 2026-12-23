@@ -1,0 +1,32 @@
+/* ============================================================
+   DESIGN TOKENS
+   One palette everywhere: midnight, plum, periwinkle, rose.
+   Each game only adds its own light (data/gameThemes.js).
+   ============================================================ */
+:root {
+  color-scheme: dark;
+  --ink: #0d0f24; --ink-2: #151936; --ink-3: #20264f;
+  --line: rgba(190, 206, 255, 0.15); --line-2: rgba(190, 206, 255, 0.28);
+  --text: #f4f6ff; --text-soft: #d3d9f3; --muted: #aab2d8;
+  --accent: #93a7ff; --accent-2: #ff92c0; --ice: #d6e6ff; --on-accent: #0d0f24;
+  --danger: #ff9db0; --live: #ff92c0;
+  --iris: linear-gradient(100deg, #d6e6ff 0%, #93a7ff 42%, #ff92c0 88%);
+  --chrome: linear-gradient(180deg, #ffffff 0%, #e4ebff 38%, #a9b6ea 62%, #f2f5ff 100%);
+  --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 42%, rgba(255, 255, 255, 0) 60%);
+  --lift: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(190, 206, 255, 0.12), 0 1.8rem 3.4rem -1.8rem rgba(3, 4, 18, 0.9);
+
+  /* A* level */
+  --lv-floor: #2a37a8; --lv-floor-line: #8c9dff; --lv-floor-b: #5a3aa6; --lv-floor-line-b: #e3a4e6;
+  --lv-wall: #eef1ff; --lv-wall-line: #3a469c; --lv-seen: #18206e; --lv-seen-line: #93a7ff;
+  --lv-path: #ff92c0; --lv-path-line: #ffe3ef; --lv-goal: #ff5f9f; --lv-goal-line: #ffd6e6;
+  --lv-hover: #6f82ff; --lv-hover-line: #ffffff; --lv-agent: #ff7db3; --lv-agent-wire: #ffffff;
+
+  --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --body: 'Figtree Variable', system-ui, sans-serif;
+
+  --nav-h: 4rem;
+  --gutter: clamp(1.25rem, 4vw, 4.5rem);
+  --max: 104rem;
+  --r: 1.25rem; --r-sm: 0.7rem; --pill: 0.65rem;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
