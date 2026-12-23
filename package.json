@@ -40,5 +40,8 @@
   },
   "allowScripts": {
     "core-js": true
+  },
+  "devDependencies": {
+    "yaml": "^2.9.1"
   }
 }
