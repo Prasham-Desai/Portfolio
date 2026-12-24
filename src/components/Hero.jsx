@@ -6,6 +6,7 @@ import { scrollToId } from '../lib/scroll';
 import { profile } from '../data/profile';
 import { getProjectById } from '../data/projects';
 import { getMedia } from '../data/projectAssets';
+import { usePaletteTurn } from '../data/palettes';
 import { ArrowIcon } from './SocialIcons';
 
 const orbit = ['jetpack-journey', 'red-hood', 'marble-run', 'shooter-game-ui', 'crystal-cavern', 'road-runner', 'badbot', 'chaos-vehicles', 'ufo-io', 'spin-shot-pro'];
@@ -22,6 +23,7 @@ const whenReady = (fn) => {
 };
 
 const Hero = () => {
+  const turn = usePaletteTurn();
   const root = useRef(null);
   const host = useRef(null);
   const cta = useRef(null);
@@ -50,7 +52,7 @@ const Hero = () => {
       })
       .catch(() => !dead && setState('failed'));
     return () => { dead = true; hero?.dispose(); };
-  }, []);
+  }, [turn]);
 
   // The intro starts when the boot screen hands over.
   useEffect(() => {

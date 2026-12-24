@@ -50,19 +50,32 @@ export const education = {
   place: 'Ahmedabad',
 };
 
-export const pipeline = [
-  { step: 'Concept', detail: 'Game idea and rules' },
-  { step: 'Gameplay', detail: 'C++ systems and loops' },
-  { step: 'Art', detail: 'Characters, lighting, levels' },
-  { step: 'UI & audio', detail: 'Screens, feedback, sound' },
-  { step: 'Testing', detail: 'Automated playthroughs' },
-  { step: 'Package', detail: 'Final playable build' },
-];
-
-export const history = [
-  { year: '2022', title: 'CS degree begins', body: 'Enrolled at LJ Institute and started pairing computer science fundamentals with game experiments.' },
-  { year: '2023', title: 'First game', body: 'Built a simple 2D platformer in Unity over a weekend and got hooked.' },
-  { year: '2024', title: 'Shipping consistently', body: 'Puzzle, arcade and multiplayer titles with Firebase, AdMob, Photon and custom backends.' },
-  { year: '2025', title: 'Studio work, DOTS', body: 'Joined IndiaNIC. Built UFO.io with Addressables and DOTS/ECS, and started on engine-level optimization.' },
-  { year: '2026', title: 'Unreal Engine 5', body: 'Independent UE5 projects, then Game Developer at Parsewave from November.' },
+/** The professional path shown in the About section, oldest first. */
+export const path = [
+  {
+    id: 'indianic', company: 'IndiaNIC Infotech Ltd.', period: 'May 2025 – Apr 2026', place: 'Ahmedabad, India',
+    roles: [
+      { title: 'Game Developer Trainee', period: 'May 2025 – Oct 2025', points: [
+        'Built and polished gameplay systems in Unity for casual and multiplayer mobile titles.',
+        'Implemented UI flows, balancing tweaks, and content iteration based on internal playtests.',
+        'Supported bug fixing, optimization passes, and feature integration across active game builds.',
+      ] },
+      { title: 'Jr Game Developer', period: 'Nov 2025 – Apr 2026', points: [
+        'Owned feature implementation from prototype to production, including gameplay loops and progression systems.',
+        'Integrated backend-connected systems such as leaderboards, matchmaking, analytics, and live game data.',
+        'Collaborated with design and QA to ship stable builds while improving performance on Android and iOS devices.',
+      ] },
+    ],
+  },
+  {
+    id: 'unreal', company: 'Independent', period: 'May 2026 – Nov 2026',
+    roles: [
+      { title: 'Unreal Engine Specialization', points: [
+        'Architected diverse gameplay experiences in Unreal Engine 5, spanning 2D action platformers to 3D vehicle simulators.',
+        'Engineered complex modular systems, from physics-driven Chaos Vehicles to dynamic AI behaviors using Behavior Trees and NavMesh.',
+        'Designed production-ready UMG interfaces, seamless camera blending, and robust interactions with Blueprint visual scripting.',
+      ] },
+    ],
+  },
+  { id: 'parsewave', company: roles[0].company, period: roles[0].period, place: roles[0].place, roles: [{ title: roles[0].role, points: roles[0].points.slice(0, 4) }] },
 ];

@@ -11,7 +11,7 @@ import { paletteOf } from '../data/gameThemes';
  * The play button from the logo becomes a doorway: it grows until it fills the screen, names where
  * you are going in that game's colours, then opens from its own centre onto the new page.
  */
-const SITE = { deep: site.deep, main: site.mid, pop: site.accent };
+const SITE = { get deep() { return site.deep; }, get main() { return site.mid; }, get pop() { return site.accent; } };
 const COVER = 780, OPEN = 900;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const inOut = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
@@ -103,7 +103,7 @@ const PageTransition = () => {
           <linearGradient id="portal-front" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={main} /><stop offset=".55" stopColor={deep} /></linearGradient>
         </defs>
         {[pop, main, 'url(#portal-front)'].map((fill, i) => (
-          <path key={i} ref={(el) => { layers.current[i] = el; }} fill={fill} stroke={fill} strokeWidth="26" strokeLinejoin="round" fillRule="evenodd" />
+          <path key={i} ref={(el) => { layers.current[i] = el; }} fill={fill} stroke={fill} strokeWidth="26" strokeLinejoin="miter" fillRule="evenodd" />
         ))}
       </svg>
       <div className="portal-text">

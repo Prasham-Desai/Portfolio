@@ -1,8 +1,8 @@
 /* A greybox level drawn in axonometric projection. Visitors send an agent across it
    (real A* pathfinding) or raise walls. One instanced draw call for the floor. */
 import {
-  BoxGeometry, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh,
-  MeshBasicMaterial, OctahedronGeometry, OrthographicCamera, Raycaster, RingGeometry, Scene,
+  AmbientLight, BoxGeometry, Color, DirectionalLight, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh,
+  MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, OrthographicCamera, Raycaster, RingGeometry, Scene,
   ShaderMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { findPath } from './astar';
@@ -31,14 +31,12 @@ const fragment = /* glsl */ `
     vec2 d = min(vUv, 1.0 - vUv) / max(fwidth(vUv), vec2(0.0001));
     float edge = 1.0 - smoothstep(0.4, 1.5, min(d.x, d.y));
     vec3 c = mix(vFill * vShade, vLine * (0.55 + 0.45 * vShade), edge);
-    // Polished top faces catch a soft diagonal highlight.
-    c += vec3(0.6, 0.7, 1.0) * smoothstep(0.9, 1.7, vUv.x + vUv.y) * 0.28 * vShade;
     gl_FragColor = vec4(c, 1.0);
     #include <colorspace_fragment>
   }
 `;
 
-// Colours come from the --lv-* tokens in styles/globals.css.
+// Colours come from the --lv-* tokens in styles/skin.css.
 const palette = () => {
   const css = getComputedStyle(document.documentElement);
   const v = (name) => new Color(css.getPropertyValue(`--lv-${name}`).trim());
@@ -46,7 +44,7 @@ const palette = () => {
     floor: v('floor'), floorLine: v('floor-line'), floorB: v('floor-b'), floorLineB: v('floor-line-b'),
     wall: v('wall'), wallLine: v('wall-line'), seen: v('seen'), seenLine: v('seen-line'),
     path: v('path'), pathLine: v('path-line'), goal: v('goal'), goalLine: v('goal-line'),
-    hover: v('hover'), hoverLine: v('hover-line'), agent: v('agent'), agentWire: v('agent-wire'),
+    white: new Color('#ffffff'), hoverLine: v('hover-line'), agent: v('agent'),
   };
 };
 
@@ -116,11 +114,11 @@ export function createLevel(host, { cols, rows, still = false, onStats }) {
   // Agent and goal marker
   const agent = new Group();
   const bodyGeo = new OctahedronGeometry(0.36);
-  const bodyMat = new MeshBasicMaterial({ color: C.agent });
+  const bodyMat = new MeshLambertMaterial({ color: C.agent, flatShading: true });
   const body = new Mesh(bodyGeo, bodyMat);
-  const coreGeo = new OctahedronGeometry(0.38);
-  const coreMat = new MeshBasicMaterial({ color: C.agentWire, wireframe: true });
-  body.add(new Mesh(coreGeo, coreMat));
+  const sun = new DirectionalLight('#ffffff', 2.6);
+  sun.position.set(4, 9, 12);
+  scene.add(sun, new AmbientLight('#ffffff', 1.5));
   const ringGeo = new RingGeometry(0.42, 0.5, 40);
   const ringMat = new MeshBasicMaterial({ color: C.agent, transparent: true, opacity: 0.9 });
   const ring = new Mesh(ringGeo, ringMat);
@@ -257,17 +255,19 @@ export function createLevel(host, { cols, rows, still = false, onStats }) {
       let h = wall ? 1.25 + hash(i, 9) * 0.35 : 0.3;
       let f = wall ? C.wall : floorFill[i];
       let l = wall ? C.wallLine : floorEdge[i];
+      let lit = 0;
       if (!wall) {
         if (seenSet && seenSet.has(i)) { f = C.seen; l = C.seenLine; }
         if (pathSet && pathSet.has(i)) { f = C.path; l = C.pathLine; h = 0.36; }
         if (i === goal && i !== here) { f = C.goal; l = C.goalLine; h = 0.46; }
       }
-      if (i === hover) { h += 0.22; if (!wall && i !== goal) { f = C.hover; } l = C.hoverLine; }
+      if (i === hover) { h += 0.22; l = C.hoverLine; lit = 1; }
 
       const born = still || time >= s.born;
       s.lift = still ? 0 : born ? damp(s.lift, 0, 7, dt) : s.lift;
       s.h = still ? h : damp(s.h, h, 12, dt);
-      s.fill.lerp(f, still ? 1 : 1 - Math.exp(-14 * dt));
+      tmpFill.copy(f).lerp(C.white, lit * 0.35);
+      s.fill.lerp(tmpFill, still ? 1 : 1 - Math.exp(-14 * dt));
       s.line.lerp(l, still ? 1 : 1 - Math.exp(-14 * dt));
 
       const wire = Math.min(1, s.lift / 4);
@@ -375,7 +375,7 @@ export function createLevel(host, { cols, rows, still = false, onStats }) {
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerleave', onLeave);
-      [geometry, material, bodyGeo, bodyMat, coreGeo, coreMat, ringGeo, ringMat].forEach((o) => o.dispose());
+      [geometry, material, bodyGeo, bodyMat, ringGeo, ringMat].forEach((o) => o.dispose());
       floor.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

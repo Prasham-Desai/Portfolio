@@ -3,30 +3,49 @@
    Change the palette here; scripts read data/palette.js.
    Each game adds its own colours (data/gameThemes.js).
    ============================================================ */
-/* Sky and navy */
+/* Cobalt and butter, with powder blue, ivory and midnight. */
 :root {
-  --ground-a: #a9cde8; --ground-b: #d3e6f4; --deep-ground: #0a2547;
-  --text: #071c34; --text-soft: #1f4364; --accent: #04477f;
-  --deep-accent: #8fd0ff; --deep-soft: #d2e6f7; --hi: 7 28 52;
-  --lv-floor: #2b86cc; --lv-floor-b: #1a5f9a; --lv-floor-line: #d2e6f7; --lv-floor-line-b: #d2e6f7; --lv-seen: #051530; --lv-hover: #04477f;
+  --ink: #0a1733;
+  --soft: #33415f;
+  --hi: 10 23 51;
+  --cream: #faf7ee;
+  --sky: #cbdff2;
+  --deep: #113c9c;
+  --deep-2: #0a1733;
+  --panel: #f7ecbb;
+  --panel-accent: #113c9c;
+  --accent: #1746b4;
+  --butter: #f9e79a;
+  --on-deep: #dbe7fa;
+  --step: #f7ecbb;
+  --cta: #f9e79a;
+  --lv-floor: #8db8e6;
+  --lv-floor-b: #6f9fd6;
+  --lv-floor-line: #d9e9fa;
+  --lv-seen: #cfe5fb;
+  --lv-goal: #ff7fa3;
 }
+
 /* Built from the colours above */
 :root {
   color-scheme: light;
-  --muted: var(--text-soft); --ink: var(--text); --accent-2: var(--accent); --gold: var(--accent);
+  --text: var(--ink); --text-soft: var(--soft); --ground-a: var(--cream); --ground-b: var(--sky); --deep-ground: var(--deep-2);
+  --deep-accent: var(--butter); --deep-soft: var(--on-deep); --lv-floor-line-b: var(--lv-floor-line);
+  --muted: var(--text-soft); --accent-2: var(--accent); --gold: var(--accent);
   --solid: var(--text); --on-solid: var(--ground-a); --bar: var(--ground-a); --tint: var(--hi);
   --fill: rgb(255 255 255 / 0.36); --shine-1: 0.62; --shine-2: 0.22;
   --line: rgb(var(--hi) / 0.2); --line-2: rgb(var(--hi) / 0.4); --drop: 0 2.4rem 3.4rem -2.2rem rgb(var(--hi) / 0.55);
+  --name: linear-gradient(172deg, var(--ink) 20%, var(--accent) 58%, var(--ink) 82%);
   --iris: linear-gradient(var(--accent-2), var(--accent-2)); --chrome: var(--solid);
   --mid: var(--deep-ground); --ink-3: var(--text); --glow-1: var(--accent); --ice: var(--text);
   --danger: #b3122e; --live: var(--accent);
 
   /* A* level */
-  --lv-wall: #f6fbff; --lv-wall-line: var(--lv-floor-b); --lv-seen-line: var(--deep-accent);
-  --lv-path: var(--deep-accent); --lv-path-line: #ffffff; --lv-goal: #ffd27a; --lv-goal-line: #ffffff;
-  --lv-hover-line: #ffffff; --lv-agent: var(--deep-accent); --lv-agent-wire: #ffffff;
+  --lv-wall: #ffffff; --lv-wall-line: #9fb4cc; --lv-seen-line: #ffffff;
+  --lv-path: #f9e79a; --lv-path-line: #ffffff; --lv-goal-line: #ffffff;
+  --lv-hover-line: #ffffff; --lv-agent: #ffe88f;
 
-  --display: 'Fraunces Variable', Georgia, serif;
+  --display: 'Cormorant', Georgia, serif; --dw: 600;
   --body: 'Hanken Grotesk Variable', system-ui, sans-serif;
 
   --nav-h: 4.6rem;

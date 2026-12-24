@@ -16,9 +16,9 @@ export const finePointer = () => window.matchMedia('(hover: hover) and (pointer:
  * Keep `once: true` off these triggers: one that kills itself while the page is being measured
  * (arriving already scrolled down) throws inside ScrollTrigger and takes the page down.
  *   data-reveal          rise; also "left", "right", "tilt" and "zoom"
- *   data-stagger         children arrive one by one: "pop", "slide", "grow" or "draw"
+ *   data-stagger         children arrive one by one: "pop", "slide", "rise", "grow" or "draw"
  *   .display, .mega      headings wipe in from the left
- *   .screen              opens from an inset card as it arrives, and falls back as it leaves
+ *   .screen              opens from an inset frame as it arrives, and falls back as it leaves
  *   data-lines   headline lines slide out of a mask
  *   data-clip    image wipes open
  *   data-drift   slow parallax on the child image
@@ -64,6 +64,7 @@ export function useReveals(ref, key) {
       const kids = {
         pop: [{ opacity: 0, scale: 0.4, y: 50, rotationY: -50, transformPerspective: 900 }, { ease: 'back.out(1.5)', duration: 0.8, stagger: 0.045 }],
         slide: [{ opacity: 0, x: 120 }, { ease: 'expo.out', duration: 1.1, stagger: 0.1 }],
+        rise: [{ opacity: 0, y: 90 }, { ease: 'expo.out', duration: 1.2, stagger: 0.12 }],
         grow: [{ yPercent: 125 }, { ease: 'back.out(1.1)', duration: 1.1, stagger: 0.13 }],
         draw: [{ opacity: 0, x: -50, scale: 0.9 }, { ease: 'back.out(1.6)', duration: 0.7, stagger: 0.12, delay: 0.35 }],
       };
@@ -85,20 +86,13 @@ export function useReveals(ref, key) {
         });
       });
 
-      // On phones the career line fills as you scroll past it.
-      if (!wide) {
-        q('.entries').forEach((el) => {
-          gsap.fromTo(el, { '--fill': 0 }, { '--fill': 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top 70%', end: 'bottom 70%', scrub: 0.4 } });
-        });
-      }
-
       // Section to section: the next one opens out of a card while the last one sinks away.
       if (wide) {
         const screens = q('.screen');
         screens.forEach((el, i) => {
           if (i > 0) {
-            gsap.fromTo(el, { clipPath: 'inset(9% 7% 0% 7% round 48px)' }, {
-              clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none',
+            gsap.fromTo(el, { clipPath: 'inset(9% 7% 0% 7%)' }, {
+              clipPath: 'inset(0% 0% 0% 0%)', ease: 'none',
               scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 12%', scrub: true },
             });
           }

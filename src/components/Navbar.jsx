@@ -12,7 +12,6 @@ export const sections = [
   { id: 'projects', label: 'Games' },
   { id: 'about', label: 'About' },
   { id: 'skills', label: 'Systems' },
-  { id: 'experience', label: 'Career' },
   { id: 'contact', label: 'Contact' },
 ];
 
@@ -97,7 +96,7 @@ const Navbar = () => {
       <div className="nav-inner">
         <Link to="/" className="logo" onClick={logoClick} aria-label={`${profile.name}, home`}>
           <Logo />
-          <span className="logo-name">{profile.name}</span>
+          <span className="logo-name"><b>{profile.name}</b><small>{profile.title}</small></span>
         </Link>
         <nav className="nav-links" aria-label={chapters ? 'Case study sections' : 'Sections'}>{links}</nav>
         <div className="nav-end">

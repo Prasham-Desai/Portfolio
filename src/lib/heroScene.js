@@ -98,8 +98,8 @@ const panelFragment = /* glsl */ `
     vec2 uv = vUv;
     if (!gl_FrontFacing) uv.x = 1.0 - uv.x;
     vec2 size = vec2(${COVER.toFixed(3)}, 1.0);
-    vec2 q = abs(uv - 0.5) * size - (size * 0.5 - 0.07);
-    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.07;
+    vec2 q = abs(uv - 0.5) * size - size * 0.5;
+    float d = max(q.x, q.y);
     float aa = max(fwidth(d), 0.0008);
     float shape = 1.0 - smoothstep(-aa, aa, d);
     if (shape < 0.01) discard;
@@ -109,11 +109,11 @@ const panelFragment = /* glsl */ `
     c += vec3(0.75, 0.83, 1.0) * smoothstep(0.22, 0.0, abs(band - 0.5)) * 0.2;
     c += vec3(1.0) * smoothstep(0.02, 0.0, abs(band - 0.78)) * 0.16;
     float rim = smoothstep(-0.018 - aa, -0.004, d);
-    c = mix(c, vec3(0.72, 0.8, 1.0), rim * (0.45 + 0.55 * uHover));
+    c = mix(c, vec3(0.72, 0.8, 1.0), rim * (0.25 + 0.55 * uHover));
     float depth = smoothstep(uNear, uFar, vDepth);
     c *= mix(1.0, gl_FrontFacing ? 0.34 : 0.2, depth) * (1.0 + 0.12 * uHover);
     float alpha = shape;
-    if (uMirror > 0.5) alpha *= 0.3 * smoothstep(3.4, 0.0, uFloor - vWorldY);
+    if (uMirror > 0.5) alpha *= 0.42 * smoothstep(3.4, 0.0, uFloor - vWorldY);
     gl_FragColor = vec4(c, alpha);
     #include <colorspace_fragment>
   }
@@ -162,7 +162,7 @@ export function createHero(host, { games, still = false, onHover, onOpen }) {
   const root = new Group();
   const stage = new Group();
   const mirror = new Group();
-  const FLOOR = -2.6;
+  const FLOOR = -2.02;
   mirror.scale.y = -1;
   mirror.position.y = FLOOR * 2;
   root.add(stage, mirror);
@@ -173,7 +173,7 @@ export function createHero(host, { games, still = false, onHover, onOpen }) {
   markGeo.translate(0, 0, -3.25);
   const chrome = { color: '#f2f8ff', metalness: 1, roughness: 0.1, iridescence: 0, iridescenceIOR: 1.6, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 420, envMapIntensity: 1.25 };
   const markMat = keep(new MeshPhysicalMaterial(chrome));
-  const markMirrorMat = keep(new MeshPhysicalMaterial({ ...chrome, transparent: true, opacity: 0.14, depthWrite: false }));
+  const markMirrorMat = keep(new MeshPhysicalMaterial({ ...chrome, transparent: true, opacity: 0.3, depthWrite: false }));
   // Cushion the flat faces so reflections roll across them instead of flashing on and off.
   [markMat, markMirrorMat].forEach((m) => {
     m.onBeforeCompile = (shader) => {

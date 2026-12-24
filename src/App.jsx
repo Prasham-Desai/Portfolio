@@ -8,9 +8,11 @@ import './styles/home.css';
 import './styles/pages.css';
 import './styles/blocks.css';
 import './styles/glass.css';
+import './styles/about.css';
 
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import PalettePicker from './components/PalettePicker';
 import CustomCursor from './components/CustomCursor';
 import LoadingScreen from './components/LoadingScreen';
 import PageTransition from './components/PageTransition';
@@ -111,6 +113,7 @@ const App = () => {
         <Shell />
       </div>
       <CustomCursor />
+      {process.env.NODE_ENV === 'development' && <PalettePicker />}
     </HashRouter>
   );
 };

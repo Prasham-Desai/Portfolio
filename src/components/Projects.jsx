@@ -30,7 +30,7 @@ const viewsOf = (p) => {
 
 const Projects = () => {
   const [filter, setFilter] = useState('all');
-  const [id, setId] = useState('badbot');
+  const [id, setId] = useState('red-hood');
   const [view, setView] = useState(0);
   const stage = useRef(null);
   const list = projects.filter(FILTERS.find((f) => f.key === filter).test);
