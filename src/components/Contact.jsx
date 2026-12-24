@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { profile } from '../data/profile';
-import { ArrowIcon, OutIcon } from './SocialIcons';
+import SocialLinks from './SocialLinks';
+import { ArrowIcon, CheckIcon, CopyIcon } from './SocialIcons';
 
 // EmailJS public identifiers (safe to ship in client code).
 const SERVICE_ID = 'service_yiloj2l';
@@ -82,27 +83,19 @@ const Contact = () => {
 
   return (
     <section id="contact" className="screen contact" aria-labelledby="contact-title">
-      <div className="wrap">
-        <div className="panel" data-reveal="zoom">
-          <div className="panel-side">
-            <div>
-              <h2 id="contact-title" className="mega">Let’s build something playable</h2>
-              <p>Open to studio roles, freelance projects and collaborations. Based in {profile.location}, open to remote work and relocation.</p>
+      <div className="wrap contact-grid">
+          <div className="contact-say">
+            <h2 id="contact-title" className="mega chrome-text">Let’s build something playable</h2>
+            <p data-reveal>Open to studio roles, freelance projects and collaborations. Based in {profile.location}, open to remote work and relocation.</p>
+            <div className="address" data-reveal>
+              <a href={`mailto:${profile.email}`}>{profile.email.split('@')[0]}<wbr />@{profile.email.split('@')[1]}</a>
+              <button type="button" className={copied ? 'is-copied' : ''} onClick={copy} aria-label="Copy email address" title="Copy email address">{copied ? <CheckIcon /> : <CopyIcon />}</button>
+              <span className="sr" role="status">{copied ? 'Email address copied' : ''}</span>
             </div>
-            <div>
-              <div className="address">
-                <a href={`mailto:${profile.email}`}>{profile.email.split('@')[0]}<wbr />@{profile.email.split('@')[1]}</a>
-                <button type="button" onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy'}</button>
-              </div>
-              <ul className="panel-links">
-                <li><a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <OutIcon /></a></li>
-                <li><a href={profile.github} target="_blank" rel="noreferrer">GitHub <OutIcon /></a></li>
-                <li><a href={profile.resume} download>Résumé PDF <OutIcon /></a></li>
-              </ul>
-            </div>
+            <div data-reveal><SocialLinks size="big" /></div>
           </div>
 
-          <div className="panel-form">
+          <div className="contact-form" data-reveal="right">
             {status === 'sent' ? (
               <div className="sent" role="status">
                 <h3>Thanks for writing.</h3>
@@ -110,7 +103,7 @@ const Contact = () => {
                 <button type="button" className="btn" onClick={() => setStatus('idle')}>Send another</button>
               </div>
             ) : (
-              <form className="form" onSubmit={submit} noValidate>
+              <form className="form slab" onSubmit={submit} noValidate>
                 <fieldset className={errors.opportunity ? 'has-error' : ''}>
                   <legend>What is this about?</legend>
                   <div className="topics">
@@ -126,7 +119,7 @@ const Contact = () => {
                 <Field name="name" label="Name" error={errors.name}><input type="text" autoComplete="name" {...bind('name')} /></Field>
                 <Field name="email" label="Email" error={errors.email}><input type="email" autoComplete="email" {...bind('email')} /></Field>
                 <Field name="company" label="Company (optional)"><input type="text" autoComplete="organization" {...bind('company')} /></Field>
-                <Field name="message" label="Message" error={errors.message}><textarea rows={4} {...bind('message')} /></Field>
+                <Field name="message" label="Message" error={errors.message}><textarea rows={3} {...bind('message')} /></Field>
                 <button type="submit" className="btn btn-solid form-send" disabled={status === 'sending'}>
                   {status === 'sending' ? <><span className="spinner" /> Sending</> : <>Send message <ArrowIcon /></>}
                 </button>
@@ -137,7 +130,6 @@ const Contact = () => {
               </form>
             )}
           </div>
-        </div>
       </div>
     </section>
   );

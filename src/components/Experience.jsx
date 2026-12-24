@@ -81,14 +81,14 @@ const Experience = () => {
 
         <ol className="entries">
           {steps.map((s, i) => (
-            <li key={s.id} className={`tile entry ${i === step ? 'is-on' : ''}`}>
+            <li key={s.id} className={`entry slab ${i === step ? 'is-on' : ''}`}>
               <div className="entry-head">
                 <p className="entry-when">{s.period}</p>
                 <h3>{s.where}</h3>
                 <p>{s.title}</p>
                 <p className="entry-place">{s.place}</p>
               </div>
-              <div>
+              <div className="entry-body">
                 <ul className="points">{s.points.map((p) => <li key={p}>{p}</li>)}</ul>
                 {s.now && <p className="entry-flow">{pipeline.map((x) => <span key={x.step}>{x.step}</span>)}</p>}
               </div>

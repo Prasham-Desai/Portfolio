@@ -3,7 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { transitionTo } from '../lib/transition';
 import { scrollToId, scrollToTop, lockScroll } from '../lib/scroll';
 import Logo from './Logo';
+import SocialLinks from './SocialLinks';
 import { profile } from '../data/profile';
+import { chaptersOf } from '../data/chapters';
+import { themeOf } from '../data/gameThemes';
 
 export const sections = [
   { id: 'projects', label: 'Games' },
@@ -23,6 +26,11 @@ const Navbar = () => {
   const menu = useRef(null);
   const toggle = useRef(null);
   const home = pathname === '/';
+  // A case study brings its own sections, so the page never carries two bars.
+  const game = pathname.startsWith('/project/') ? pathname.split('/')[2] : null;
+  const chapters = game ? chaptersOf(game) : null;
+  const items = chapters || sections;
+  const local = home || !!chapters;
 
   useEffect(() => {
     const onScroll = () => {
@@ -30,9 +38,9 @@ const Navbar = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       progress.current.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
       bar.current.classList.toggle('is-scrolled', y > 24);
-      if (home) {
+      if (local) {
         let current = '';
-        sections.forEach(({ id }) => {
+        items.forEach(({ id }) => {
           const el = document.getElementById(id);
           if (el && el.getBoundingClientRect().top < window.innerHeight * 0.45) current = id;
         });
@@ -43,7 +51,9 @@ const Navbar = () => {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [home, pathname]);
+    // items and local follow from the path
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   useEffect(() => { setOpen(false); }, [pathname]);
 
@@ -67,7 +77,7 @@ const Navbar = () => {
   const go = (id) => {
     setOpen(false);
     lockScroll(false);
-    if (home) scrollToId(id);
+    if (local) scrollToId(id);
     else transitionTo(`/#${id}`, navigate);
   };
 
@@ -76,22 +86,22 @@ const Navbar = () => {
     if (home) scrollToTop();
   };
 
-  const links = sections.map(({ id, label }) => (
+  const links = items.map(({ id, label }) => (
     <button key={id} type="button" className={`nav-link ${active === id ? 'is-active' : ''}`} aria-current={active === id ? 'location' : undefined} onClick={() => go(id)}>
       {label}
     </button>
   ));
 
   return (
-    <header ref={bar} className={`nav ${open ? 'is-open' : ''}`}>
+    <header ref={bar} className={`nav ${open ? 'is-open' : ''} ${chapters ? 'nav-case' : ''}`} style={chapters ? themeOf(game) : undefined}>
       <div className="nav-inner">
         <Link to="/" className="logo" onClick={logoClick} aria-label={`${profile.name}, home`}>
           <Logo />
           <span className="logo-name">{profile.name}</span>
         </Link>
-        <nav className="nav-links" aria-label="Sections">{links}</nav>
+        <nav className="nav-links" aria-label={chapters ? 'Case study sections' : 'Sections'}>{links}</nav>
         <div className="nav-end">
-          <Link to="/resume" className={`btn btn-small ${pathname === '/resume' ? 'is-current' : ''}`}>Résumé</Link>
+          {chapters ? <Link to="/" className="nav-home">Back to home</Link> : <SocialLinks />}
           <button ref={toggle} type="button" className="nav-toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
             <span className="sr">{open ? 'Close menu' : 'Open menu'}</span>
             <i /><i />
@@ -104,11 +114,11 @@ const Navbar = () => {
           <nav aria-label="Menu">
             {links}
             <Link to="/projects" className="nav-link">All projects</Link>
+            {chapters && <Link to="/" className="nav-link">Back to home</Link>}
           </nav>
           <div className="menu-foot">
             <a href={`mailto:${profile.email}`}>{profile.email}</a>
-            <a href={profile.github} target="_blank" rel="noreferrer">GitHub</a>
-            <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
+            <SocialLinks />
           </div>
         </div>
       )}

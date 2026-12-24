@@ -2,9 +2,10 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { projects } from '../data/projects';
 import { getMedia } from '../data/projectAssets';
-import { themeOf } from '../data/gameThemes';
+import { paletteOf, themeOf } from '../data/gameThemes';
 import { reducedMotion } from '../lib/motion';
 import { breakable } from '../lib/text';
+import Silk from './Silk';
 import { ArrowIcon, OutIcon } from './SocialIcons';
 
 export const FILTERS = [
@@ -29,11 +30,12 @@ const viewsOf = (p) => {
 
 const Projects = () => {
   const [filter, setFilter] = useState('all');
-  const [id, setId] = useState('jetpack-journey');
+  const [id, setId] = useState('badbot');
   const [view, setView] = useState(0);
   const stage = useRef(null);
   const list = projects.filter(FILTERS.find((f) => f.key === filter).test);
   const p = projects.find((x) => x.id === id);
+  const pal = paletteOf(id);
   const views = viewsOf(p);
   const current = views[view];
 
@@ -50,7 +52,7 @@ const Projects = () => {
 
   return (
     <section id="projects" className="screen work" aria-labelledby="work-title" style={themeOf(id)}>
-      <div className="work-light" aria-hidden="true"><img key={id} src={getMedia(id).cover.src} alt="" /></div>
+      <Silk colors={[pal.deep, pal.main, pal.second]} seed={5} />
       <div className="wrap">
         <header className="head" data-reveal>
           <h2 id="work-title" className="display">Pick a <em>game</em></h2>

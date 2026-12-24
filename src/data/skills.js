@@ -1,79 +1,81 @@
-import { projects } from './projects';
-
-// Categories and items follow the résumé. `match` lists the words used in project data,
-// so each capability can point at real case studies.
-const s = (name, match) => ({ name, match: match || [] });
+// Categories, items and `did` follow the résumé.
 
 export const arsenal = [
   {
     id: 'unreal',
+    headline: 'Complete games, from title screen to results',
+    did: [
+      'Created 120+ games in Unreal Engine 5 with AI tools at Parsewave.',
+      'Delivered playable loops in UE 5.8 with C++: controls, level progression, win and fail states, restart and results.',
+      'Built patrol, chase and attack AI with Behavior Trees, Blackboards and NavMesh.',
+    ],
     label: 'Unreal Engine',
     pin: 'UE 5.6–5.8',
     items: [
-      s('C++'), s('Blueprints', ['Blueprints']), s('UMG', ['UMG']), s('Enhanced Input', ['Enhanced Input']),
-      s('Animation Blueprints'), s('C++ animation'), s('Behavior Trees', ['Behavior Tree']), s('Blackboards', ['Blackboard']),
-      s('NavMesh', ['NavMesh']), s('Chaos Vehicles', ['Chaos']), s('Paper2D', ['Paper2D']), s('Lumen', ['Lumen']),
+      'C++', 'Blueprints', 'UMG', 'Enhanced Input',
+      'Animation Blueprints', 'C++ animation', 'Behavior Trees', 'Blackboards',
+      'NavMesh', 'Chaos Vehicles', 'Paper2D', 'Lumen',
     ],
   },
   {
     id: 'game',
+    headline: 'Rules, feel and feedback working as one',
+    did: [
+      'Own delivery from concept and game rules through gameplay, art, UI and audio.',
+      'Refine characters, animation, cameras, lighting, level design and sound through quality reviews.',
+      'Built 3D traversal, vehicle possession and camera blending.',
+    ],
     label: 'Game Development',
     pin: 'Systems',
     items: [
-      s('Gameplay systems'), s('Character movement', ['Movement']), s('Combat', ['Combat', 'combat', 'Combo Attack']),
-      s('Camera', ['Camera']), s('UI/UX', ['UI/UX', 'UI ']), s('Level design', ['Level Design', 'Tileset', 'cavern levels', 'maze']),
-      s('Materials and lighting', ['Lumen', 'Material']), s('Audio integration', ['Audio', 'SFX']), s('Game state management', ['state management', 'State']),
+      'Gameplay systems', 'Character movement', 'Combat',
+      'Camera', 'UI/UX', 'Level design',
+      'Materials and lighting', 'Audio integration', 'Game state management',
     ],
   },
   {
     id: 'pipeline',
+    headline: 'A production line that ships and checks itself',
+    did: [
+      'Scaled weekly production from a target of 20 games to nearly 40.',
+      'Use a reusable pipeline of Python tools, automated playthroughs and checks to catch defects.',
+      'Take every build through testing and final packaging.',
+    ],
     label: 'AI & Production',
     pin: 'Pipeline',
     items: [
-      s('Claude Code'), s('Python tooling'), s('Unreal Editor scripting'), s('Blender'), s('FFmpeg'),
-      s('Automated playtesting and QA'), s('Game packaging'),
+      'Claude Code', 'Python tooling', 'Unreal Editor scripting', 'Blender', 'FFmpeg',
+      'Automated playtesting and QA', 'Game packaging',
     ],
   },
   {
     id: 'unity',
+    headline: 'Online mobile games at studio scale',
+    did: [
+      'Engineered multiplayer with Photon: matchmaking, rooms, sessions, friends, leaderboards and state sync.',
+      'Connected Firebase for player data, analytics and game services.',
+      'Optimized large-scale gameplay with Unity DOTS for mobile.',
+    ],
     label: 'Unity & Backend',
     pin: 'Mobile + online',
     items: [
-      s('Unity 2D/3D', ['Unity']), s('C#', ['C#']), s('DOTS', ['DOTS']), s('Photon', ['Photon']),
-      s('Firebase', ['Firebase']), s('REST APIs'), s('MERN Stack'),
+      'Unity 2D/3D', 'C#', 'DOTS', 'Photon',
+      'Firebase', 'REST APIs', 'MERN Stack',
     ],
   },
   {
     id: 'platforms',
+    headline: 'Shipped where people play',
+    did: [
+      'Developed and deployed production mobile games on Android and iOS.',
+      'Covered monetization and release pipelines.',
+      'Package final playable builds in Unreal Engine 5.',
+    ],
     label: 'Platforms & Tools',
     pin: 'Ship',
     items: [
-      s('Windows', ['Windows']), s('Android', ['Android']), s('iOS', ['iOS']), s('Google Play Store', ['Play Store']),
-      s('Xcode'), s('Git'), s('GitHub'), s('GitLab'), s('Visual Studio'), s('VS Code'),
+      'Windows', 'Android', 'iOS', 'Google Play Store',
+      'Xcode', 'Git', 'GitHub', 'GitLab', 'Visual Studio', 'VS Code',
     ],
   },
 ];
-
-const haystack = projects.map((p) => ({
-  project: p,
-  text: [
-    p.platform, p.engine, p.outcome, p.goal, ...p.tags,
-    ...p.techStack.flatMap((t) => t.items),
-    ...p.systems.flatMap((x) => [x.name, x.description]),
-    ...p.features,
-  ].join(' | '),
-}));
-
-export const projectsUsing = (item) =>
-  item.match.length
-    ? haystack.filter(({ text }) => item.match.some((m) => text.includes(m))).map(({ project }) => project)
-    : [];
-
-/** What a project used the skill for: the system that mentions it, or else the tool on its stack. */
-export const evidence = (item, p) => {
-  const has = (text) => item.match.some((m) => text.includes(m));
-  const system = p.systems.find((x) => has(`${x.name} ${x.description}`));
-  if (system) return system.name;
-  const stack = p.techStack.find((t) => t.items.some(has));
-  return stack && stack.category !== 'Engine' ? stack.category : p.category;
-};

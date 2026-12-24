@@ -1,8 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { profile, roles, education } from '../data/profile';
 import { arsenal } from '../data/skills';
 import { useReveals } from '../lib/motion';
+import { scrollToId } from '../lib/scroll';
+import { getMedia } from '../data/projectAssets';
+import { themeOf } from '../data/gameThemes';
+import SocialLinks from '../components/SocialLinks';
 import { DownloadIcon } from '../components/SocialIcons';
 
 const unrealProjects = [
@@ -11,71 +15,102 @@ const unrealProjects = [
   { id: 'red-hood', name: 'Red Hood', stack: 'UE 5.6, Blueprints, Paper2D, AI', points: ['Developed a 2D action platformer with modular dungeons, flipbook animation, combat, health and pickups.', 'Implemented patrol, chase and attack AI with AI Controllers, Behavior Trees, Blackboards and NavMesh.'] },
 ];
 
+const parts = [
+  { id: 'summary', label: 'Summary' },
+  { id: 'skills', label: 'Technical skills' },
+  { id: 'work', label: 'Work experience' },
+  { id: 'unreal', label: 'Unreal Engine projects' },
+  { id: 'education', label: 'Education' },
+];
+
 const Resume = () => {
   const root = useRef(null);
+  const [active, setActive] = useState('summary');
+  const [group, setGroup] = useState(null);
   useReveals(root);
 
   useEffect(() => {
     document.title = 'Résumé | Prasham Desai';
-    return () => { document.title = 'Prasham Desai | The Architect of Play'; };
+    const onScroll = () => {
+      let now = parts[0].id;
+      parts.forEach(({ id }) => { if (document.getElementById(`r-${id}`)?.getBoundingClientRect().top < window.innerHeight * 0.45) now = id; });
+      if (window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 80) now = 'education';
+      setActive(now);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      document.title = 'Prasham Desai | The Architect of Play';
+    };
   }, []);
 
   return (
-    <div ref={root} className="resume wrap">
-      <header className="page-head">
-        <h1 className="display">{profile.name}</h1>
-        <p data-reveal>{profile.title} · {profile.focus}</p>
-        <div className="resume-actions" data-reveal>
-          <a className="btn btn-solid" href={profile.resume} download="Prasham_Desai_Resume.pdf"><DownloadIcon /> Download PDF</a>
-          <a className="btn" href={profile.resume} target="_blank" rel="noreferrer">Open PDF</a>
-        </div>
-      </header>
+    <div ref={root} className="resume">
+      <div className="wrap resume-grid">
+        <aside className="resume-side">
+          <h1 className="chrome-text">Prasham<br />Desai</h1>
+          <p className="resume-role">{profile.title}<span>{profile.focus}</span></p>
+          <SocialLinks />
+          <div className="resume-actions">
+            <a className="btn btn-solid" href={profile.resume} download="Prasham_Desai_Resume.pdf"><DownloadIcon /> Download PDF</a>
+            <a className="btn" href={profile.resume} target="_blank" rel="noreferrer">Open PDF</a>
+          </div>
+          <nav aria-label="Résumé sections">
+            {parts.map((p) => <button key={p.id} type="button" className={active === p.id ? 'is-active' : ''} onClick={() => scrollToId(`r-${p.id}`)}>{p.label}</button>)}
+          </nav>
+        </aside>
 
-      <div className="resume-sheet">
-        <ul className="resume-contact">
-          <li>{profile.location}</li>
-          <li><a href={`mailto:${profile.email}`}>{profile.email}</a></li>
-          <li><a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></li>
-          <li><a href={profile.github} target="_blank" rel="noreferrer">GitHub</a></li>
-        </ul>
+        <div className="resume-main slab">
+          <p className="resume-print">{profile.name} · {profile.title} · {profile.location} · {profile.email}</p>
+          <section id="r-summary" className="tile" data-reveal="tilt">
+            <h2>Summary</h2>
+            <p className="resume-lead">{profile.summary}</p>
+            <ul className="resume-contact"><li>{profile.location}</li><li><a href={`mailto:${profile.email}`}>{profile.email}</a></li></ul>
+          </section>
 
-        <section><h2>Summary</h2><p>{profile.summary}</p></section>
+          <section id="r-skills" className="tile" data-reveal="tilt">
+            <h2>Technical skills</h2>
+            <dl className={`resume-skills ${group ? 'has-focus' : ''}`} onPointerLeave={() => setGroup(null)}>
+              {arsenal.map((g) => (
+                <div key={g.id} className={group === g.id ? 'is-on' : ''} onPointerEnter={() => setGroup(g.id)}>
+                  <dt>{g.label}</dt>
+                  <dd><ul className="chips">{g.items.map((i) => <li key={i}>{i}</li>)}</ul></dd>
+                </div>
+              ))}
+            </dl>
+          </section>
 
-        <section>
-          <h2>Technical skills</h2>
-          <dl className="resume-skills">
-            {arsenal.map((g) => (
-              <div key={g.id}><dt>{g.label}</dt><dd>{g.items.map((i) => i.name).join(', ')}</dd></div>
+          <section id="r-work" className="tile" data-reveal="tilt">
+            <h2>Work experience</h2>
+            {roles.map((r) => (
+              <div key={r.id} className="resume-item">
+                <div className="resume-row"><h3>{r.company}</h3><span>{r.period}</span></div>
+                <p className="resume-sub">{r.role}, {r.place}</p>
+                <ul>{r.points.map((p) => <li key={p}>{p}</li>)}</ul>
+              </div>
             ))}
-          </dl>
-        </section>
+          </section>
 
-        <section>
-          <h2>Work experience</h2>
-          {roles.map((r) => (
-            <div key={r.id} className="resume-item">
-              <div className="resume-row"><h3>{r.role}, {r.company}</h3><span>{r.period}</span></div>
-              <p className="resume-sub">{r.place}</p>
-              <ul>{r.points.map((p) => <li key={p}>{p}</li>)}</ul>
+          <section id="r-unreal" data-reveal>
+            <h2>Unreal Engine projects</h2>
+            <div className="resume-projects">
+              {unrealProjects.map((u) => (
+                <Link key={u.id} to={`/project/${u.id}`} className="resume-project" style={themeOf(u.id)} data-cursor="Open case study" data-tilt>
+                  <img src={getMedia(u.id).cover.src} width="1024" height="500" alt="" />
+                  <h3>{u.name}</h3>
+                  <p className="resume-sub">{u.stack}</p>
+                  <ul>{u.points.map((p) => <li key={p}>{p}</li>)}</ul>
+                </Link>
+              ))}
             </div>
-          ))}
-        </section>
+          </section>
 
-        <section>
-          <h2>Unreal Engine projects</h2>
-          {unrealProjects.map((u) => (
-            <div key={u.id} className="resume-item">
-              <div className="resume-row"><h3><Link to={`/project/${u.id}`}>{u.name}</Link></h3><span>{u.stack}</span></div>
-              <ul>{u.points.map((p) => <li key={p}>{p}</li>)}</ul>
-            </div>
-          ))}
-        </section>
-
-        <section>
-          <h2>Education</h2>
-          <div className="resume-row"><h3>{education.degree}</h3><span>{education.period}</span></div>
-          <p className="resume-sub">{education.school}, {education.place}</p>
-        </section>
+          <section id="r-education" className="tile" data-reveal="tilt">
+            <h2>Education</h2>
+            <div className="resume-row"><h3>{education.degree}</h3><span>{education.period}</span></div>
+            <p className="resume-sub">{education.school}, {education.place}</p>
+          </section>
+        </div>
       </div>
     </div>
   );

@@ -1,0 +1,150 @@
+/* ============================================================
+   GLASS
+   Every component is a thick, square-cut pane: vivid colour, one
+   sharp reflection across the face, bright cut edges and coloured
+   light on the ground. Panes tilt toward the pointer
+   (lib/tilt.js), rise on hover and sink when pressed.
+   ============================================================ */
+:root { --light: linear-gradient(116deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0) 30.2%); }
+
+@media screen {
+  .slab { --d: 0.85rem; position: relative; overflow: visible;
+    background:
+      radial-gradient(22rem circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, var(--lit, 0)), transparent 70%),
+      linear-gradient(116deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 27%, rgba(255, 255, 255, 0) 27.2%, rgba(255, 255, 255, 0) 31%, rgba(255, 255, 255, 0.08) 31.2%, rgba(255, 255, 255, 0.02) 37%, rgba(255, 255, 255, 0) 37.2%),
+      radial-gradient(90% 90% at 100% 100%, color-mix(in srgb, var(--face, #2b2fd0) 62%, var(--glow, #a03cff)), transparent 70%),
+      var(--face, #2b2fd0);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 0 2.2rem rgba(255, 255, 255, 0.1), 1.4rem 2.2rem 3.2rem -0.6rem color-mix(in srgb, var(--face, #2b2fd0) 40%, #02031a);
+    transition: rotate 0.35s ease-out, translate 0.4s var(--ease), background-color 0.25s, box-shadow 0.4s; }
+  .slab::before, .slab::after { content: ''; position: absolute; inset: auto; padding: 0; opacity: 1; pointer-events: none; -webkit-mask: none; mask: none; }
+  .slab::before { left: 100%; top: 0; width: var(--d); height: 100%; background: linear-gradient(180deg, color-mix(in srgb, var(--face, #2b2fd0) 45%, #ffffff), color-mix(in srgb, var(--face, #2b2fd0) 82%, #ffffff) 40%, color-mix(in srgb, var(--face, #2b2fd0) 70%, #02031a)); transform: skewY(45deg); transform-origin: 0 0; }
+  .slab::after { left: 0; top: 100%; width: 100%; height: var(--d); background: linear-gradient(90deg, color-mix(in srgb, var(--face, #2b2fd0) 60%, #02031a), color-mix(in srgb, var(--face, #2b2fd0) 88%, #ffffff) 55%, color-mix(in srgb, var(--face, #2b2fd0) 55%, #02031a)); transform: skewX(45deg); transform-origin: 0 0; }
+  @media (hover: hover) {
+    .slab:hover { --lit: 0.26; translate: -0.3rem -0.4rem; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 2px 0 #ffffff, inset 0 0 2.6rem rgba(255, 255, 255, 0.16), 1.8rem 2.8rem 3.8rem -0.6rem color-mix(in srgb, var(--face, #2b2fd0) 60%, #02031a); z-index: 2; }
+  }
+  .bento, .stage-media, .graph, .graph-nodes, .me, .me-facts, .entries, .quest, .build, .bosses, .next > .wrap, .play-grid, .resume-main, .resume-projects, .card a, #gallery .wrap { perspective: 90rem; }
+
+  /* Faces */
+  .is-gold { --face: var(--gold); }
+  .is-gold { --glow: #ff9d2e; }
+  .is-sapphire { --face: var(--sapphire); --glow: #35b6ff; }
+  .is-amethyst { --face: var(--amethyst); --glow: #ff4fd0; }
+  .is-ruby { --face: var(--ruby); --glow: #ff7a5c; }
+  .node { --d: 0.55rem; --face: #2230b4; }
+  button.node:hover { --face: #3446e6; }
+  .node-source { --face: var(--gold); }
+  .node[aria-selected='true'] { --face: var(--sapphire); --glow: #35d0ff; translate: 0.3rem 0.3rem; --d: 0.25rem; }
+  .graph-nodes { padding-right: 0.4rem; }
+  .inspector { background: none; min-height: 0; }
+  .skill { gap: 1.8rem; }
+  .skill-top { --face: #2b33d2; }
+  .skill-did { --face: #5a24cc; }
+  .hud { --face: #2b33d2; }
+  .entry { background: none; gap: 2rem; }
+  .entry-body { --face: #3a28cc; display: grid; align-content: center; padding: 1.8rem 2.2rem; }
+  .entry-body .points { padding: 0; }
+  .resume-main { gap: 2.2rem; }
+  .resume-main .tile { --face: #2430bc; --d: 0.6rem; }
+  .resume-project { --face: var(--main); --d: 0.6rem; }
+  .form.slab { --face: #2c30c8; }
+  .stage-frame, .card-media { --face: var(--game); background: var(--face); }
+  .stage-frame img, .card-media img { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
+
+
+  /* Smaller parts keep the same light at a smaller size */
+  .btn, .nav-home, .skill-items li, .address button, .hud-actions > button, .topics span, .social a, .shots-move button { --s: rgba(4, 5, 18, 0.55); background-image: linear-gradient(var(--s), var(--s)), var(--light); background-size: 0 0, 100% 100%; background-repeat: no-repeat; }
+  .btn, .nav-home, .address button, .social a, .hud-actions > button, .topics span, .skill-items li {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.8), 1px 1px 0 var(--edge, #141c80), 2px 2px 0 var(--edge, #141c80), 3px 3px 0 var(--edge, #141c80), 4px 4px 0 var(--edge, #141c80), 0.8rem 1rem 1.2rem -0.2rem rgba(2, 3, 14, 0.6);
+    transition: translate 0.25s var(--ease), box-shadow 0.25s, background-color 0.25s, color 0.25s; }
+  .btn, .nav-home, .hud-actions > button { overflow: visible; }
+  .skill-items li { --edge: #1a1f9a; }
+  .btn-solid { --edge: #8fa4e6; }
+  .social a, .social a:hover { --edge: color-mix(in srgb, var(--logo) 55%, #05060f); }
+  .topics input:checked + span, .address button.is-copied { --edge: #b07d10; }
+  .work .btn:not(.btn-solid) { --edge: color-mix(in srgb, var(--game) 50%, #05060f); }
+  .case .btn { --edge: color-mix(in srgb, var(--main) 50%, #05060f); }
+  .case .btn-game, .nav-home { --edge: color-mix(in srgb, var(--pop) 55%, #05060f); }
+  @media (hover: hover) {
+    .btn:hover, .nav-home:hover, .address button:hover, .social a:hover, .hud-actions > button:hover, .topics label:hover span, .skill-items li:hover { translate: -2px -2px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 1px 1px 0 var(--edge, #141c80), 2px 2px 0 var(--edge, #141c80), 3px 3px 0 var(--edge, #141c80), 4px 4px 0 var(--edge, #141c80), 5px 5px 0 var(--edge, #141c80), 6px 6px 0 var(--edge, #141c80), 1.1rem 1.4rem 1.5rem -0.2rem rgba(2, 3, 14, 0.65); }
+  }
+  .btn:active, .nav-home:active, .address button:active, .social a:active, .hud-actions > button:active, .topics input:checked + span { translate: 3px 3px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 1px 1px 0 var(--edge, #141c80); }
+
+  .btn-solid { background-image: none; background: var(--chrome); }
+  .case .btn { background: var(--light), var(--main); }
+  .case .btn-game, .case .btn-game:hover { background: linear-gradient(115deg, color-mix(in srgb, var(--pop) 45%, #ffffff) 0 40%, var(--pop) 40.5%); }
+  .btn-solid:hover { background: linear-gradient(115deg, #ffe9a8 0 46%, #ffcb45 46.5%); }
+  .segmented button[aria-pressed='true'] { background: var(--chrome); }
+  .chips li, .kit .chips li { background-image: var(--light); }
+
+  /* Pictures stand off the page */
+  .shelf img, .me-games a, .film button, .case-art img, .shots-index button { --edge: #0b0d1e; box-shadow: 1px 1px 0 var(--edge), 2px 2px 0 var(--edge), 3px 3px 0 var(--edge), 4px 4px 0 var(--edge), 0.7rem 0.9rem 1.1rem -0.2rem rgba(2, 3, 14, 0.65); transition: translate 0.35s var(--ease), box-shadow 0.3s, opacity 0.25s; }
+  .shelf button:hover img { transform: none; translate: -0.15rem -0.25rem; box-shadow: 1px 1px 0 var(--edge), 2px 2px 0 var(--edge), 3px 3px 0 var(--edge), 4px 4px 0 var(--edge), 5px 5px 0 var(--edge), 6px 6px 0 var(--edge), 1rem 1.4rem 1.6rem -0.2rem rgba(2, 3, 14, 0.8); }
+  .shelf button[aria-pressed='true'] img { box-shadow: 0 0 0 3px var(--game-ink), 0.8rem 1.1rem 1.4rem rgba(2, 3, 14, 0.7); }
+  .film button[aria-pressed='true'], .shots-index button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pop, var(--game-ink)); }
+  .case-art img { --edge: color-mix(in srgb, var(--main) 60%, #05060f); box-shadow: 1px 1px 0 var(--edge), 2px 2px 0 var(--edge), 3px 3px 0 var(--edge), 4px 4px 0 var(--edge), 5px 5px 0 var(--edge), 6px 6px 0 var(--edge), 7px 7px 0 var(--edge), 8px 8px 0 var(--edge), 1.8rem 2.2rem 2.6rem -0.4rem rgba(2, 3, 14, 0.7); }
+  .case-art { gap: 1.3rem; }
+
+  .is-resume { --logo: #ffcb45; }
+  .is-resume, .social a.is-resume { color: #0d0f24; }
+  .film { margin-top: 1.6rem; }
+
+  /* Form: fields are cut into the slab */
+  .field input, .field textarea { background: rgba(6, 8, 44, 0.62); box-shadow: inset 2px 3px 0 rgba(2, 3, 26, 0.8), inset 0.4rem 0.6rem 1rem -0.3rem rgba(2, 3, 14, 0.6), 0 1px 0 rgba(255, 255, 255, 0.22); }
+  .field input:hover, .field textarea:hover { background: rgba(6, 8, 44, 0.5); }
+  .field input:focus, .field textarea:focus { background: rgba(6, 8, 44, 0.8); box-shadow: inset 2px 3px 0 rgba(2, 3, 26, 0.8), inset 0 -3px 0 var(--accent-2); }
+  .has-error input, .has-error textarea { box-shadow: inset 2px 3px 0 rgba(2, 3, 26, 0.8), inset 0 -3px 0 var(--danger); }
+  .segmented { box-shadow: inset 2px 3px 0 rgba(2, 3, 14, 0.6), 0 1px 0 rgba(255, 255, 255, 0.18); }
+  .hud .segmented { padding: 0; }
+
+  /* About */
+  .me-facts { gap: 1.7rem; }
+  .me-photo { --face: var(--frost); --glow: #9fb8ff; }
+  .me-photo figcaption { background: none; }
+  .me-games { gap: 0.45rem; margin-top: 1.9rem; }
+  .me-games a { overflow: visible; }
+  .me-games a:hover { translate: -0.15rem -0.4rem; }
+  .me-games a:hover img { transform: none; }
+
+  /* Case study */
+  .quest { gap: 1.7rem; }
+  .case .slab { --glow: color-mix(in srgb, var(--second) 50%, var(--main)); }
+  .quest .slab { --face: color-mix(in srgb, var(--deep) 88%, #ffffff); }
+  .quest .slab:nth-child(2) { --face: var(--second); }
+  .quest .slab:nth-child(3) { --face: var(--pop); --glow: #ffffff; }
+  .build-view { overflow: visible; background: none; display: grid; gap: 1.6rem; }
+  .build-view .slab { --face: var(--main); }
+  .build-view p { min-height: 7rem; }
+  .build-list { gap: 0.8rem; }
+  .build-list button { --edge: color-mix(in srgb, var(--deep) 45%, #05060f); border: 0; background: var(--light), color-mix(in srgb, var(--main) 55%, var(--deep)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 1px 1px 0 var(--edge), 2px 2px 0 var(--edge), 3px 3px 0 var(--edge), 4px 4px 0 var(--edge), 5px 5px 0 var(--edge), 6px 6px 0 var(--edge), 1rem 1.3rem 1.5rem -0.4rem rgba(2, 3, 14, 0.6); transition: translate 0.3s var(--ease), background-color 0.3s, color 0.3s, box-shadow 0.3s; }
+  .build-list button:hover { translate: -0.15rem -0.15rem; }
+  .build-list button[aria-pressed='true'] { translate: 4px 4px; background: var(--light), var(--pop); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 1px 1px 0 var(--edge), 2px 2px 0 var(--edge); }
+  .bosses { gap: 1.9rem; }
+  .boss { overflow: visible; gap: 1.7rem; }
+  .boss > div:first-child { --face: var(--main); }
+  .boss > div + div { --face: var(--second); }
+  .kit .chips li { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 1px 1px 0 color-mix(in srgb, var(--main) 50%, #05060f), 2px 2px 0 color-mix(in srgb, var(--main) 50%, #05060f), 3px 3px 0 color-mix(in srgb, var(--main) 50%, #05060f); }
+  .resume-skills .chips li { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 1px 1px 0 #141c80, 2px 2px 0 #141c80, 3px 3px 0 #141c80; }
+  .shots { gap: 2rem; perspective: 90rem; }
+  .shots-stage { --face: #0b0d30; }
+  .is-tall .shots-stage { --face: var(--main); }
+  .shots-side { --face: var(--second); }
+  .shots-move { gap: 1rem; padding: 0 1.5rem 1.5rem; }
+  .shots-move button { min-height: 3.6rem; border: 0; --edge: color-mix(in srgb, var(--pop) 50%, #05060f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 1px 1px 0 var(--edge), 2px 2px 0 var(--edge), 3px 3px 0 var(--edge), 4px 4px 0 var(--edge); }
+  .shots-move button:active { translate: 3px 3px; box-shadow: 1px 1px 0 var(--edge); }
+  .next-art { --face: var(--main); }
+}
+.is-gold, .is-sapphire, .is-amethyst, .is-ruby { background-color: var(--face); }
+@media screen and (max-width: 1000px) {
+  .slab { --d: 0.5rem; }
+  .entry, .entry.is-on { position: relative; gap: 1.1rem; }
+  .contact .form { background: var(--light), #2c30c8; }
+  /* Every description is open on phones, so no item is singled out. */
+  .build-list { gap: 1.4rem; }
+  .build-list button, .build-list button[aria-pressed='true'] { translate: none; padding: 0.9rem 1.2rem; font-size: 1.5rem; color: #ffffff; background: var(--light), color-mix(in srgb, var(--main) 55%, var(--deep)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 1px 1px 0 var(--edge), 2px 2px 0 var(--edge), 3px 3px 0 var(--edge), 4px 4px 0 var(--edge); }
+  .build-list p { padding: 0.9rem 0.2rem 0; }
+  .me-photo figcaption { flex-direction: column; align-items: flex-start; gap: 0; }
+  .address { flex-wrap: nowrap; gap: 0.9rem; }
+  .address a { font-size: clamp(1rem, 4.9vw, 2rem); }
+  .address button { flex: none; }
+  .graph-nodes { gap: 0.9rem; }
+}

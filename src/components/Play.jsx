@@ -52,7 +52,7 @@ const Level = () => {
         {state === 'failed' && <div className="level-fallback" />}
       </div>
       {state === 'ready' && (
-        <div className="hud">
+        <div className="hud slab">
           <div className="hud-head">
             <span className="label">A* pathfinding</span>
             <span className="hud-dot" />

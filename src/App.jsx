@@ -1,12 +1,13 @@
 import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, useLocation, Link } from 'react-router-dom';
 
-import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource-variable/figtree';
+import './fonts/fonts.css';
 import './styles/skin.css';
 import './styles/globals.css';
 import './styles/home.css';
 import './styles/pages.css';
+import './styles/blocks.css';
+import './styles/glass.css';
 
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';

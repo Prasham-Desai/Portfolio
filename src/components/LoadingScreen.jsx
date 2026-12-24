@@ -1,3 +1,4 @@
+import { site } from '../data/palette';
 import { useEffect, useRef, useState } from 'react';
 import { P_PATH, D_PATH } from './Logo';
 import { getMedia } from '../data/projectAssets';
@@ -23,20 +24,20 @@ const drawLogo = (px, white) => {
   if (white) g.fillStyle = '#ffffff';
   else {
     const p = g.createLinearGradient(0, 0, 0, 32);
-    p.addColorStop(0, '#ffffff'); p.addColorStop(1, '#cdd8ff');
+    p.addColorStop(0, '#ffffff'); p.addColorStop(1, site.ice);
     g.fillStyle = p;
   }
   g.fill(new Path2D(P_PATH), 'evenodd');
   if (!white) {
     const d = g.createLinearGradient(30, 0, 58, 32);
-    d.addColorStop(0, '#d6e6ff'); d.addColorStop(0.5, '#93a7ff'); d.addColorStop(1, '#ff92c0');
+    d.addColorStop(0, site.ice); d.addColorStop(0.5, site.accent); d.addColorStop(1, site.accent);
     g.fillStyle = d;
   }
   g.fill(new Path2D(D_PATH), 'evenodd');
   if (!white) {
     g.globalCompositeOperation = 'source-atop';
     const shine = g.createLinearGradient(0, 0, 0, 32);
-    shine.addColorStop(0, 'rgba(255,255,255,.45)'); shine.addColorStop(0.45, 'rgba(255,255,255,0)'); shine.addColorStop(1, 'rgba(40,40,140,.18)');
+    shine.addColorStop(0, 'rgba(255,255,255,.45)'); shine.addColorStop(0.45, 'rgba(255,255,255,0)'); shine.addColorStop(1, 'rgba(60,10,30,.18)');
     g.fillStyle = shine;
     g.fillRect(0, 0, GLYPH_W, GLYPH_H);
   }

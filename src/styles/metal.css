@@ -1,0 +1,101 @@
+/* ============================================================
+   GLASS AND METAL
+   The hero logo's finish for the whole site: vivid glass faces,
+   chrome edges that turn with the light (lib/shine.js), and a
+   glint that crosses each card. Colours come from --g-* so a
+   case study shows the same material in its game's colours.
+   ============================================================ */
+:root {
+  --g-1: #3a48e8; --g-2: #5226cc;            /* glass, top left to bottom right */
+  --g-lit: #5f9bff; --g-hot: #ff3fa4;        /* light held in two opposite corners */
+  --m-a: #8fb4ff; --m-b: #ff8fcb; --m-dark: #2a2476; /* tints and shadow in the chrome */
+}
+.about { --g-1: #4a3ae6; --g-2: #6a22c6; }
+.case { --g-1: var(--main); --g-2: color-mix(in srgb, var(--main) 72%, var(--deep)); --g-lit: color-mix(in srgb, var(--main) 78%, #ffffff); --g-hot: var(--second); --m-a: color-mix(in srgb, var(--pop) 70%, #ffffff); --m-b: var(--pop); --m-dark: color-mix(in srgb, var(--deep) 80%, var(--main)); }
+
+@media screen {
+  .tile, .inspector, .hud, .node, .build-view, .resume-project, .stage-frame, .card-media, .case-art .gloss, .next .gloss, .rack-stage button.is-front {
+    --metal: conic-gradient(from var(--turn, -40deg), #ffffff 0deg, var(--m-a) 26deg, var(--m-dark) 72deg, var(--m-b) 118deg, #ffffff 146deg, var(--m-a) 176deg, var(--m-dark) 232deg, var(--m-a) 286deg, var(--m-b) 326deg, #ffffff 360deg);
+    --glass:
+      linear-gradient(168deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05) 26%, rgba(255, 255, 255, 0) 26.3%),
+      radial-gradient(60% 80% at 0% 0%, color-mix(in srgb, var(--g-lit) 38%, transparent), transparent 72%),
+      radial-gradient(70% 90% at 104% 108%, color-mix(in srgb, var(--g-hot) 72%, transparent), transparent 70%),
+      linear-gradient(150deg, var(--g-1), var(--g-2));
+  }
+  .tile, .inspector, .hud, .resume-project, .resume-main .tile {
+    border: 2px solid transparent;
+    background: var(--glass) padding-box, var(--metal) border-box;
+    background-origin: padding-box, padding-box, padding-box, padding-box, border-box;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 1.6rem rgba(255, 255, 255, 0.12), inset 0 -1.4rem 2.4rem -1.6rem rgba(255, 255, 255, 0.35), 0 0 2.2rem -0.6rem color-mix(in srgb, var(--g-lit) 60%, transparent), 0 2rem 3.6rem -1.4rem rgba(2, 2, 18, 0.95);
+  }
+  .about .tile, .career .entry, .arsenal .inspector { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 1.6rem rgba(255, 255, 255, 0.12), inset 0 -1.4rem 2.4rem -1.6rem rgba(255, 255, 255, 0.35), 0 0 2.2rem -0.6rem color-mix(in srgb, var(--g-lit) 60%, transparent), 0 2rem 3.6rem -1.4rem rgba(2, 2, 18, 0.95); }
+  .tile, .inspector, .hud { --muted: #dfe5ff; --text-soft: #f1f3ff; --line: rgba(255, 255, 255, 0.28); --line-2: rgba(255, 255, 255, 0.36); }
+  /* The tall résumé cards keep their light near the top instead of stretching it. */
+  .resume-main .tile { --g-2: #3d1fb0; }
+  .tile-say { --g-1: #4a4bf0; --g-2: #8a24c8; --g-hot: #ff4fa8; }
+
+  .tile-stat strong { background-image: linear-gradient(178deg, #ffffff 20%, #dfe7ff 46%, #b9c6ff 62%, #ffffff 90%); }
+  .tile-say em { background-image: linear-gradient(100deg, #ffffff, #ffc4e2 60%, #ffffff); }
+  .entry-when, .resume-main .resume-contact, .resume-main .resume-row span { color: #ffd3e8; }
+  .line button { opacity: 0.8; }
+  .line button:hover, .line button.is-lit { opacity: 1; }
+
+  /* Glint */
+  .tile:not(.tile-photo), .inspector { overflow: clip; position: relative; }
+  .tile:not(.tile-photo)::after, .inspector::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 9rem; border-radius: 0; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2) 42%, rgba(255, 255, 255, 0.34) 50%, rgba(255, 255, 255, 0.2) 58%, transparent); transform: translateX(-14rem) skewX(-18deg); animation: glint 9s ease-in-out infinite; box-shadow: none; }
+  .bento .tile:nth-child(3)::after { animation-delay: 0.5s; }
+  .bento .tile:nth-child(4)::after { animation-delay: 1s; }
+  .bento .tile:nth-child(5)::after { animation-delay: 1.5s; }
+  .bento .tile:nth-child(6)::after { animation-delay: 2s; }
+  @keyframes glint { 0%, 55% { transform: translateX(-14rem) skewX(-18deg); } 85%, 100% { transform: translateX(110rem) skewX(-18deg); } }
+
+  /* Pictures sit in a chrome frame */
+  .stage-frame::before, .card-media::before, .case-art .gloss::before, .next .gloss::before { content: ''; position: absolute; inset: 0; z-index: 1; padding: 3px; border-radius: inherit; pointer-events: none; background: var(--metal); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .stage-frame { --m-a: color-mix(in srgb, var(--game-ink) 70%, #ffffff); --m-b: var(--game-ink); --m-dark: var(--game-deep); box-shadow: 0 0 3.4rem -0.8rem var(--game-ink), 0 2.4rem 4rem -1.6rem #000; }
+  .case-art .gloss { box-shadow: 0 0 5rem -1rem var(--pop), 0 3rem 6rem -2rem #000; }
+  .case-art .gloss::before { padding: 5px; }
+  .tile-photo { background: var(--metal) border-box; }
+  .shelf img { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.4), 0 0.8rem 1.4rem -0.8rem #000; }
+
+  /* Small parts: polished keys */
+  .node { border: 1.5px solid transparent; background: var(--glass) padding-box, var(--metal) border-box; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1rem 1.8rem -1rem rgba(2, 2, 18, 0.9); --muted: #e3e8ff; transition: filter 0.25s, color 0.25s; }
+  button.node:hover { filter: brightness(1.16); }
+  .node[aria-selected='true'] { background: var(--chrome) padding-box, var(--metal) border-box; box-shadow: inset 0 1px 0 #ffffff, 0 0 2.6rem -0.3rem #7fa0ff; }
+  .chips li, .skill-items li, .kit .chips li, .resume-skills .chips li { color: #ffffff; background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05) 48%, rgba(0, 0, 0, 0.1) 52%, rgba(255, 255, 255, 0.06)), var(--chip, #4338d6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.34), 0 0.6rem 1.1rem -0.6rem rgba(4, 2, 30, 0.9); }
+  .case .chips li { --chip: var(--main); }
+  .skill-items li:hover { background-color: #a02bc4; }
+  .resume-skills .is-on .chips li { color: #0d0f24; background: var(--chrome); }
+  .btn { background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.06) 48%, rgba(0, 0, 0, 0.12) 52%, rgba(255, 255, 255, 0.04)), #3b36c0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 0 0 1.5px rgba(255, 255, 255, 0.4), 0 0.9rem 1.6rem -0.8rem rgba(2, 2, 18, 0.9); }
+  .btn:hover { background-color: #5b3be0; }
+  .work .btn { background-color: var(--game); }
+  .case .btn { background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.06) 48%, rgba(0, 0, 0, 0.12) 52%, transparent), var(--main); }
+  .btn-solid, .work .btn-solid { background: linear-gradient(180deg, #ffffff 0%, #eef2ff 34%, #a9b8f5 52%, #d5ddff 70%, #ffffff 100%); box-shadow: inset 0 1px 0 #ffffff, inset 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 0.8rem 2.2rem -0.6rem #6f8cff; }
+  .case .btn-game { background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--pop) 60%, #ffffff) 34%, var(--pop) 52%, color-mix(in srgb, var(--pop) 70%, #ffffff) 100%); box-shadow: inset 0 1px 0 #ffffff, inset 0 0 0 1.5px rgba(255, 255, 255, 0.7), 0 1rem 2.4rem -0.8rem var(--pop); }
+  .hud-actions > button { background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.08) 50%, rgba(0, 0, 0, 0.1) 52%, transparent), #4a38dc; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.36); }
+  .hud-actions > button:hover { background-color: #7a35e0; }
+  .social a { box-shadow: inset 0 1px 0 #ffffff, inset 0 0 0 1.5px rgba(255, 255, 255, 0.42), inset 0 -0.6rem 1rem -0.6rem rgba(255, 255, 255, 0.5), 0 0.8rem 1.5rem -0.6rem var(--logo); }
+
+  /* Case study parts */
+  .chapters { background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.1) 52%, transparent), linear-gradient(90deg, var(--main), color-mix(in srgb, var(--main) 55%, var(--second))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.25), 0 1rem 2rem -1.4rem #000; }
+  .case-h { width: fit-content; padding-bottom: 0.1em; background: linear-gradient(178deg, #ffffff 8%, color-mix(in srgb, var(--pop) 55%, #ffffff) 36%, var(--pop) 60%, color-mix(in srgb, var(--pop) 45%, #ffffff) 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .build-view { border: 4px solid transparent; background: var(--glass) padding-box, var(--metal) border-box; box-shadow: 0 0 3.6rem -0.8rem var(--pop), 0 2.4rem 4rem -1.4rem #000; }
+  .build-view p { background: linear-gradient(168deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03) 34%, transparent 34.4%), linear-gradient(150deg, var(--g-1), var(--g-2)); }
+  .build-list button[aria-pressed='true'] { background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.03) 50%, transparent), linear-gradient(90deg, var(--main), color-mix(in srgb, var(--main) 45%, transparent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+  .rack-stage button.is-front { border: 4px solid transparent; background: var(--metal) border-box; box-shadow: 0 0 4rem -0.8rem var(--pop), 0 3rem 6rem -2rem #000; }
+  .boss { padding: 2px; background: conic-gradient(from var(--turn, -40deg), #ffffff, var(--m-a) 40deg, var(--m-dark) 90deg, var(--pop) 140deg, #ffffff 170deg, var(--m-dark) 240deg, var(--m-a) 300deg, #ffffff); box-shadow: 0 0 2.6rem -0.9rem var(--pop), 0 2rem 3rem -1.4rem #000; }
+  .boss > div:first-child { border-radius: 1.38rem 0 0 1.38rem; background: linear-gradient(168deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 36%, transparent 36.4%), linear-gradient(150deg, var(--main), var(--g-2)); }
+  .boss > div + div { border-radius: 0 1.38rem 1.38rem 0; background: linear-gradient(168deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 36%, transparent 36.4%), linear-gradient(150deg, var(--second), color-mix(in srgb, var(--second) 70%, var(--deep))); }
+  .resume-project { --g-1: var(--main); --g-2: var(--deep); --g-lit: var(--main); --g-hot: var(--second); --m-a: color-mix(in srgb, var(--pop) 60%, #ffffff); --m-b: var(--pop); --m-dark: var(--deep); }
+
+  /* Bars */
+  .nav.is-scrolled, .nav.is-open { background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.03) 48%, transparent), linear-gradient(90deg, #171a55, #21175c 55%, #2c1558); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.22), 0 0.8rem 2rem -1.2rem #000; }
+  .nav-link { color: #dbe1ff; }
+}
+@media screen and (max-width: 1000px) {
+  .tile.entry { overflow: visible; }
+  .tile.entry::after { top: 1.7rem; bottom: auto; left: -1.95rem; width: 0.95rem; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 0.3rem #17194a, 0 0 1.2rem #ff92c0; transform: none; animation: none; }
+}
+@media screen and (max-width: 1000px) {
+  .boss > div:first-child { border-radius: 1.38rem 1.38rem 0 0; }
+  .boss > div + div { border-radius: 0 0 1.38rem 1.38rem; }
+}

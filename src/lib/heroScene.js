@@ -1,3 +1,4 @@
+import { site } from '../data/palette';
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh,
   MeshBasicMaterial, MeshPhysicalMaterial, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Path, Points, Raycaster, Scene,
@@ -34,16 +35,16 @@ const markShapes = () => {
 const studio = (renderer) => {
   const room = new Scene();
   const made = [];
-  // Horizon: pale sky, a bright band, deep blue below with a warm floor.
+  // Horizon: pale sky, a bright band, deep blue below.
   const dome = new SphereGeometry(30, 32, 24);
   const sky = new ShaderMaterial({
     side: DoubleSide,
     vertexShader: 'varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 vP; void main() {
       float y = vP.y;
-      vec3 c = mix(vec3(0.05, 0.07, 0.3), vec3(0.62, 0.74, 1.25), smoothstep(-0.02, 0.5, y));
+      vec3 c = mix(vec3(0.02, 0.08, 0.2), vec3(0.6, 0.84, 1.15), smoothstep(-0.02, 0.5, y));
       c += vec3(1.5, 1.6, 1.9) * smoothstep(0.1, 0.0, abs(y - 0.06));
-      c = mix(c, vec3(0.75, 0.2, 0.48), smoothstep(-0.15, -0.7, y));
+      c = mix(c, vec3(0.1, 0.32, 0.55), smoothstep(-0.15, -0.7, y));
       c *= 0.75 + 0.45 * sin(vP.x * 5.0 + 0.8);
       gl_FragColor = vec4(c, 1.0); }`,
   });
@@ -60,10 +61,10 @@ const studio = (renderer) => {
   };
   box('#ffffff', 9, 9, 1.6, 0, 7, 3);
   box('#ffffff', 7, 0.9, 9, -7, 1, 3.5);
-  box('#7f97ff', 6, 3, 8, 8, 0, 1);
-  box('#ff7fb8', 5, 8, 1.8, 2, -6, 4);
-  box('#cfe2ff', 5, 1, 7, 4, 2, 7);
-  box('#4a5cff', 4, 8, 4, 0, 1, -8);
+  box(site.glow, 6, 3, 8, 8, 0, 1);
+  box(site.accent, 5, 8, 1.8, 2, -6, 4);
+  box(site.ice, 5, 1, 7, 4, 2, 7);
+  box(site.mid, 4, 8, 4, 0, 1, -8);
   const pmrem = new PMREMGenerator(renderer);
   const target = pmrem.fromScene(room, 0.025);
   pmrem.dispose();
@@ -145,7 +146,7 @@ export function createHero(host, { games, still = false, onHover, onOpen }) {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
   host.appendChild(canvas);
@@ -170,7 +171,7 @@ export function createHero(host, { games, still = false, onHover, onOpen }) {
   // Chrome mark
   const markGeo = keep(new ExtrudeGeometry(markShapes(), { depth: 6.5, bevelEnabled: true, bevelThickness: 1.3, bevelSize: 1, bevelOffset: -1, bevelSegments: 6, curveSegments: 40 }));
   markGeo.translate(0, 0, -3.25);
-  const chrome = { color: '#e6ecff', metalness: 1, roughness: 0.1, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 420, envMapIntensity: 1.25 };
+  const chrome = { color: '#f2f8ff', metalness: 1, roughness: 0.1, iridescence: 0, iridescenceIOR: 1.6, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 420, envMapIntensity: 1.25 };
   const markMat = keep(new MeshPhysicalMaterial(chrome));
   const markMirrorMat = keep(new MeshPhysicalMaterial({ ...chrome, transparent: true, opacity: 0.14, depthWrite: false }));
   // Cushion the flat faces so reflections roll across them instead of flashing on and off.

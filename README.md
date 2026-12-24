@@ -8,7 +8,7 @@ Portfolio site with a playable demo (A* pathfinding on a Three.js greybox level)
 - GSAP (ScrollTrigger, SplitText) for motion, Lenis for desktop smooth scrolling
 - Three.js, loaded lazily for the chrome hero scene (`src/lib/heroScene.js`) and the pathfinding demo
 - EmailJS for the contact form
-- Self-hosted Google Fonts: Bricolage Grotesque, Figtree
+- Self-hosted Google Fonts: Fraunces (headings), Hanken Grotesk (text)
 - Deployed to Cloudflare as static assets (`wrangler.toml`)
 
 ## Run it
@@ -28,7 +28,7 @@ npm run build    # output in build/
 | Skill groups | `src/data/skills.js` |
 | Résumé project bullets | `src/pages/Resume.jsx` |
 | Résumé PDF | `public/Prasham_Desai_Resume.pdf` |
-| Colours and type | top of `src/styles/globals.css` |
+| Colours | `src/styles/skin.css` and `src/data/palette.js` |
 | Featured projects and their shots | top of `src/components/Projects.jsx` |
 
 ## Images
@@ -49,4 +49,4 @@ For a new project, add it to the `PROJECTS` table in that script and to `src/dat
 - Without WebGL the hero shows a drawn grid; all content stays available.
 - The level stops rendering when off screen or when the tab is hidden.
 
-Colours live in `src/styles/skin.css`; the light each game adds is in `src/data/gameThemes.js`.
+Each game's own colours are in `src/data/gameThemes.js`.
