@@ -11,6 +11,7 @@ import { themeOf } from '../data/gameThemes';
 export const sections = [
   { id: 'projects', label: 'Games' },
   { id: 'about', label: 'About' },
+  { id: 'careers', label: 'Careers' },
   { id: 'skills', label: 'Systems' },
   { id: 'contact', label: 'Contact' },
 ];

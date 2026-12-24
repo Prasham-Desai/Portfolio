@@ -20,8 +20,6 @@
   .segmented button { min-height: 2.8rem; }
   .segmented button[aria-pressed='true'] { box-shadow: none; }
   .social a, .social a:hover { background: var(--logo); box-shadow: none; }
-  .is-github { --logo: var(--ink-3); }
-  .is-resume { --logo: var(--accent-2); }
   .social-big .brand { filter: none; }
 
   /* Bars */

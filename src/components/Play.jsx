@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { reducedMotion } from '../lib/motion';
-import { usePaletteTurn } from '../data/palettes';
 
 const messages = {
   ready: 'Click a tile to send the agent there.',
@@ -13,7 +12,6 @@ const messages = {
 };
 
 const Level = () => {
-  const turn = usePaletteTurn();
   const host = useRef(null);
   const api = useRef(null);
   const [mode, setMode] = useState('move');
@@ -41,7 +39,7 @@ const Level = () => {
       api.current?.dispose();
       api.current = null;
     };
-  }, [turn]);
+  }, []);
 
   const pickMode = (next) => {
     setMode(next);

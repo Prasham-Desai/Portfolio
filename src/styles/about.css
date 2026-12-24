@@ -1,52 +1,68 @@
 /* ============================================================
-   ABOUT AND TRAJECTORY
-   One section: who I am on top, the full path underneath with
-   every step open, each in its own colour.
+   ABOUT
+   The portrait beside one large statement and the plain facts.
    ============================================================ */
-.me { display: grid; grid-template-columns: 9.6rem minmax(0, 1fr) 19rem; gap: 1.15rem 2.4rem; align-items: center; }
-.me-photo { align-self: center; box-shadow: 0.7rem 0.7rem 0 var(--sky); }
-.me-photo img { width: 100%; height: 100%; max-height: 9.6rem; display: block; object-fit: cover; object-position: 50% 30%; }
-.me-say h2 { font-size: 1.85rem; line-height: 1.17; text-wrap: pretty; }
+.me { display: grid; grid-template-columns: 27rem minmax(0, 1fr); gap: 5rem; align-items: center; }
+.me-photo { box-shadow: 1.2rem 1.2rem 0 var(--s2); }
+.me-photo img { display: block; width: 100%; height: 34rem; object-fit: cover; object-position: 50% 30%; }
+.me-say h2 { font-size: 3.15rem; line-height: 1.12; text-wrap: pretty; }
 .me-say em { font-style: normal; color: var(--accent-2); }
-.me-bio { max-width: 50rem; margin-top: 0.5rem; font-size: 1.08rem; line-height: 1.4; color: var(--text-soft); }
-.me-facts { display: grid; grid-template-columns: 1fr; }
-.me-facts > div { padding: 0.26rem 0; }
-.me-facts > div + div { border-top: 1px solid var(--line); }
-.me-facts dt { font-size: 1rem; line-height: 1.35; font-weight: 600; color: var(--text-soft); }
-.me-facts dd { font-size: 1.16rem; line-height: 1.3; font-weight: 650; }
-.me-count { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 1rem; }
-.me-facts .me-count dd { flex: none; min-width: 7rem; font-family: var(--display); font-weight: var(--dw); font-size: 3rem; line-height: 0.95; color: var(--accent-2); }
+.me-bio { max-width: 44rem; margin-top: 1.4rem; font-size: 1.3rem; line-height: 1.5; color: var(--text-soft); }
+.me-facts { display: grid; grid-template-columns: 1.5fr 1fr 1.15fr; gap: 2.4rem; margin-top: 2.4rem; padding-top: 1.8rem; border-top: 2px solid var(--accent-2); }
+.me-facts dt { font-size: 1.06rem; line-height: 1.35; font-weight: 600; color: var(--text-soft); }
+.me-facts dd { margin-top: 0.3rem; font-size: 1.24rem; line-height: 1.35; font-weight: 650; }
+.me-count { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 1.1rem; }
+.me-facts .me-count dd { flex: none; min-width: 8.4rem; margin: 0; font-family: var(--display); font-weight: var(--dw); font-size: 4.4rem; line-height: 0.9; color: var(--accent-2); }
 
-.path { grid-column: 1 / -1; }
-.path-title { margin-bottom: 0.4rem; font-size: 2rem; }
-.path-steps { display: grid; grid-template-columns: 1.78fr 0.94fr 1.28fr; }
-.path-step { display: flex; flex-direction: column; }
-/* The date sits on the line; a square marks where each step begins, an arrow where it still runs. */
-.path-when { position: relative; padding-bottom: 1.2rem; font-size: 1.16rem; font-weight: 650; color: var(--accent-2); }
-.path-when::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0.42rem; height: 3px; background: var(--deep); }
-.path-when::after { content: ''; position: absolute; left: 0; bottom: 0.15rem; width: 0.78rem; height: 0.78rem; background: var(--deep); }
-.is-parsewave .path-when::before { right: 0.8rem; background: var(--accent-2); }
-.is-parsewave .path-when::after { left: auto; right: 0; bottom: 0.02rem; width: 0; height: 0; background: none; border: solid transparent; border-width: 0.5rem 0 0.5rem 0.85rem; border-left-color: var(--accent-2); }
-.path-body { flex: 1; padding: 1rem 1.3rem 1.1rem; }
-.is-indianic .path-body { background: var(--sky); }
-.is-unreal .path-body { background: var(--step); }
-.is-parsewave .path-body { background: var(--deep); color: #ffffff; }
-.path-body h4 { font-size: 1.65rem; line-height: 1.12; }
-.path-place, .path-span { font-size: 1.05rem; }
-.path-roles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.6rem; margin-top: 0.5rem; }
-.path-body h5 { font-size: 1.16rem; font-weight: 650; line-height: 1.3; }
-.is-parsewave h5 { color: var(--butter); }
-.path-body ul { display: grid; gap: 0.42rem; margin-top: 0.5rem; }
-.path-body li { position: relative; padding-left: 1.05rem; font-size: 1.04rem; line-height: 1.36; }
-.path-body li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 0.42rem; height: 0.42rem; background: currentColor; }
-.is-parsewave li::before { background: var(--butter); }
+/* ============================================================
+   CAREERS
+   Four roles as one staircase, light to deep, running off the
+   bottom of the screen. Each step has a lit top; the last one
+   shows its side.
+   ============================================================ */
+.careers { --lift: 3.5rem; --edge: 1.7rem; justify-content: stretch; padding-bottom: 0; background: var(--careers); }
+.climb { flex: 1; width: min(100% - 2 * var(--gutter), var(--max)); margin: 0 auto; display: grid; }
+.climb > * { grid-area: 1 / 1; }
+.climb-head { align-self: start; max-width: 44rem; padding-top: 1.4rem; }
+.climb-head .display { font-size: 6rem; line-height: 0.95; }
+.climb-head p { margin-top: 1.5rem; font-size: 1.24rem; line-height: 1.4; color: var(--text-soft); }
+.stairs { align-self: end; display: grid; grid-template-columns: 1fr 1.04fr 1.04fr 1.14fr; align-items: end; padding-right: var(--edge); }
+.stair { position: relative; min-height: calc(32.6rem + var(--n) * var(--lift)); color: var(--step-ink); background: var(--step); --step-ink: #ffffff; --key-line: var(--butter); }
+.stair-1 { --n: 0; --step: var(--s1); }
+.stair-2 { --n: 1; --step: var(--s2); }
+.stair-3 { --n: 2; --step: var(--s3); }
+.stair-4 { --n: 3; --step: var(--s4); }
+.stair-3, .stair-4 { --step-ink: var(--ink); --key-line: var(--ink); }
+.stair::before { content: ''; position: absolute; left: 0; right: calc(-1 * var(--edge)); bottom: calc(100% - 1px); height: 1.25rem; background: color-mix(in srgb, var(--step) 72%, #ffffff); clip-path: polygon(0 100%, var(--edge) 0, 100% 0, calc(100% - var(--edge)) 100%); }
+.stair-4::after { content: ''; position: absolute; left: calc(100% - 1px); top: -1.25rem; bottom: 0; width: var(--edge); background: color-mix(in srgb, var(--step) 78%, #000000); clip-path: polygon(0 1.25rem, 100% 0, 100% 100%, 0 100%); }
+.stair-text { padding: 1.5rem 1.6rem 1.7rem; }
+.stair-when { display: inline-block; font-size: 1.12rem; font-weight: 650; padding-bottom: 0.35rem; border-bottom: 3px solid var(--key-line); }
+.stair h3 { margin-top: 0.8rem; font-size: 2.15rem; line-height: 1.04; }
+.stair-where { margin-top: 0.45rem; font-size: 1.1rem; font-weight: 600; }
+.stair ul { display: grid; gap: 0.7rem; margin-top: 1rem; }
+.stair ul li { position: relative; padding-left: 1.1rem; font-size: 1.09rem; line-height: 1.38; }
+.stair ul li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 0.45rem; height: 0.45rem; background: var(--key-line); }
+/* The block standing on the current role */
+.climber { position: absolute; z-index: 2; left: 2.4rem; bottom: calc(100% + 0.1rem); width: 3.1rem; height: auto; overflow: visible; }
+.climber-top { fill: #ffffff; }
+.climber-left { fill: var(--s3); }
+.climber-right { fill: var(--s2); }
 
 @media (max-width: 1000px) {
-  .me { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; }
-  .me-photo { box-shadow: 0.6rem 0.6rem 0 var(--sky); margin-right: 0.6rem; }
-  .me-photo img { height: auto; max-height: none; aspect-ratio: 4 / 4.2; }
-  .me-say h2 { font-size: clamp(1.7rem, 5vw, 2.4rem); }
-  .path-steps { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
-  .path-roles { grid-auto-flow: row; gap: 1.4rem; }
-  .path-body { padding: 1.3rem 1.2rem 1.4rem; }
+  .me { grid-template-columns: minmax(0, 1fr); gap: 2.2rem; }
+  .me-photo { box-shadow: 0.6rem 0.6rem 0 var(--s2); margin-right: 0.6rem; }
+  .me-photo img { height: auto; aspect-ratio: 4 / 4.2; }
+  .me-say h2 { font-size: clamp(1.9rem, 5.4vw, 2.8rem); }
+  .me-bio { font-size: 1.16rem; }
+  .me-facts { grid-template-columns: 1fr; gap: 1.2rem; }
+  .careers { padding-bottom: 0; }
+  .climb { display: block; width: 100%; }
+  .climb-head { padding: 0 var(--gutter) 1.8rem; }
+  .climb-head .display { font-size: 3.4rem; }
+  .climb-head p { font-size: 1.16rem; }
+  .stairs { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .stair { min-height: 0; margin-left: calc((3 - var(--n)) * 1rem); }
+  .stair::before, .stair-4::after, .climber { display: none; }
+  .stair h3 { font-size: 1.9rem; }
+  .stair-text { padding: 1.5rem 1.3rem 1.8rem; }
 }

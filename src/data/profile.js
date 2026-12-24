@@ -50,10 +50,10 @@ export const education = {
   place: 'Ahmedabad',
 };
 
-/** The professional path shown in the About section, oldest first. */
+/** The professional path shown in the Careers section, oldest first. */
 export const path = [
   {
-    id: 'indianic', company: 'IndiaNIC Infotech Ltd.', period: 'May 2025 – Apr 2026', place: 'Ahmedabad, India',
+    id: 'indianic', company: 'IndiaNIC Infotech Ltd.', period: 'May 2025 – Apr 2026',
     roles: [
       { title: 'Game Developer Trainee', period: 'May 2025 – Oct 2025', points: [
         'Built and polished gameplay systems in Unity for casual and multiplayer mobile titles.',

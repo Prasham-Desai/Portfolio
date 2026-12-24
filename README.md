@@ -8,7 +8,7 @@ Portfolio site with a playable demo (A* pathfinding on a Three.js greybox level)
 - GSAP (ScrollTrigger, SplitText) for motion, Lenis for desktop smooth scrolling
 - Three.js, loaded lazily for the chrome hero scene (`src/lib/heroScene.js`) and the pathfinding demo
 - EmailJS for the contact form
-- Self-hosted Google Fonts: Fraunces (headings), Hanken Grotesk (text)
+- Self-hosted Google Fonts: Cormorant (headings), Hanken Grotesk (text)
 - Deployed to Cloudflare as static assets (`wrangler.toml`)
 
 ## Run it

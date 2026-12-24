@@ -9,7 +9,7 @@ const PalettePicker = () => {
       <span>Colours</span>
       {palettes.map((p) => (
         <button key={p.id} type="button" aria-pressed={now === p.id} onClick={() => setNow(setPalette(p.id))}>
-          <i style={{ background: `linear-gradient(90deg, ${p.css.deep} 0 40%, ${p.css.sky} 0 70%, ${p.css.butter === p.css.sky ? p.css.step : p.css.butter} 0)` }} />{p.name}
+          <i style={{ background: `linear-gradient(90deg, ${p.css.hero2} 0 25%, ${p.css.s1} 0 50%, ${p.css.s2} 0 75%, ${p.css.s3} 0)` }} />{p.name}
         </button>
       ))}
     </div>

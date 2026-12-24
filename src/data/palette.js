@@ -1,2 +1,2 @@
 // Site colours that scripts need. The same colours live as CSS variables in styles/skin.css.
-export const site = { ink: '#0a1733', deep: '#113c9c', mid: '#2f6fd0', glow: '#f7ecbb', accent: '#f9e79a', ice: '#eef5ff' };
+export const site = { ink: '#090a1c', deep: '#121433', ground: '#1f2250', mid: '#383d7d', glow: '#8389c6', accent: '#d8daf1', ice: '#eff0f9' };
