@@ -18,7 +18,7 @@ const curve = (p, q, r, s, wave, n = 30) => Array.from({ length: n + 1 }, (_, i)
 export const MARGIN = 60;
 const SIZES = { wide: [1120, 580], square: [700, 560] };
 const HUB = 52, STONE = 34, U = 18; // U: the unit of the vine, one line of text
-const CROWN = 40;                    // how far the highest blossom reaches above a shape
+const CROWN = 40, SPREAD = { wide: 46, square: 32 }; // how far the blossoms reach above a shape, and past its sides
 
 const rising = (list, [w, h]) => {
   const hub = list[0], cols = leaves(hub), tiers = Math.max(...list.map((n) => n.depth)), col = Math.min(w / cols, 250), at = new Map([[hub, { x: w / 2, y: h - HUB * 2.15 }]]);
@@ -74,9 +74,9 @@ const byName = (s, id) => s.list.find((n) => n.id === id).name;
 export const arrange = (limb, w, h, vine) => {
   const kind = vine ? 'vine' : w / h > 1.56 ? 'wide' : 'square', s = shapeOf(limb, kind), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 17;
   // The picture may be stretched a little to fill the box, never enough to see it.
-  const fit = vine ? between(rem, 16.5, 20) / U : Math.min(w / s.w, h / (s.h + CROWN)), sx = vine ? fit : Math.min(w / s.w, fit * 1.12), sy = vine ? fit : Math.min(h / (s.h + CROWN), fit * 1.09);
+  const fit = vine ? between(rem, 16.5, 20) / U : Math.min(w / (s.w + SPREAD[kind] * 2), h / (s.h + CROWN)), sx = vine ? fit : Math.min(w / (s.w + SPREAD[kind] * 2), fit * 1.12), sy = vine ? fit : Math.min(h / (s.h + CROWN), fit * 1.09);
   const left = vine ? 0 : (w - s.w * sx) / 2, top = vine ? 0 : h - s.h * sy, X = (x) => left + x * sx, Y = (y) => top + y * sy;
-  const col = s.col * sx, step = s.step * sy, px = vine ? rem * (w < 345 ? 0.96 : 1.1) : col < rem * 5.8 ? Math.max(15.5, rem * 0.92) : rem, room = Math.min(col - 6, rem * 10);
+  const col = s.col * sx, step = s.step * sy, px = vine ? rem * (w < 345 ? 0.96 : 1.1) : col < rem * 5.8 || step < rem * 5.2 ? Math.max(14.5, rem * 0.88) : rem, room = Math.min(col - 6, rem * 10);
   // A name may run wider than its column where nothing stands beside it.
   const roomOf = (n) => {
     const p = s.at.get(n), beside = s.list.filter((m) => m !== n && !m.hub && Math.abs(s.at.get(m).y - p.y) < s.step * 0.8).map((m) => Math.abs(s.at.get(m).x - p.x) * sx - 6);

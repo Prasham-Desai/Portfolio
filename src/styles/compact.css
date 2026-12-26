@@ -4,7 +4,9 @@
  * (Phones on their side are asked to turn: see .turn in interface.css.)
  */
 @media (max-width: 900px), (max-aspect-ratio: 4/5) {
-  :root { --bar: 3.6rem; --foot: calc(4rem + env(safe-area-inset-bottom)); --side: 1.15rem; }
+  html { font-size: clamp(1rem, .9rem + .42vw, 1.25rem); }
+  /* The moon in the dock stands above it, so what ends a screen keeps clear of that too. */
+  :root { --bar: 3.6rem; --foot: calc(4rem + env(safe-area-inset-bottom)); --side: clamp(1rem, 5.6vw, 4rem); --top: clamp(.8rem, 2vh, 1.8rem); --end: 2.3rem; --pad: clamp(1.15rem, 3.4vw, 2rem); }
   .prompts { display: none; }
 
   /* ---------------------------------------------------------------- bar: the mark, where you are, and the ways out */
@@ -36,14 +38,13 @@
   .dock-home .emblem { height: 1.35rem; }
   .dock-home .emblem-d { fill: #1c6464; }
 
-  .screen { padding: calc(var(--bar) + .7rem) var(--side) calc(var(--foot) + 1.4rem); }
   .h1 { font-size: clamp(1.75rem, 8vw, 2.8rem); }
   .lead { font-size: 1.06em; }
   .plate { --cut: .9rem; padding: 1.15rem; }
   .seg { min-width: 0; }
 
   /* ---------------------------------------------------------------- hero: the name in the sky, the stones on the lake, the menu on the near shore */
-  .title { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-content: stretch; justify-items: stretch; gap: 0; min-height: 34rem; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .title { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-content: stretch; justify-items: stretch; gap: 0; min-height: 34rem; padding-bottom: calc(var(--end) + env(safe-area-inset-bottom)); }
   .title::before { background: linear-gradient(180deg, rgba(3, 9, 14, .78), rgba(3, 9, 14, .3) 32%, transparent 44%), linear-gradient(0deg, rgba(3, 9, 14, .95) 14%, rgba(3, 9, 14, .62) 31%, transparent 46%); }
   .title-name { font-size: 1.08rem; }
   .title-h { margin: .25rem 0 .5rem -.03em; font-size: clamp(2.2rem, min(12vw, 7.6vh), 5.4rem); }
@@ -110,17 +111,17 @@
   .degree h2 { font-size: 1.42rem; }
 
   /* ---------------------------------------------------------------- experience: the climb fills the top half, the words stand under it */
-  .careers { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; gap: 0; min-height: 38rem; }
-  .careers::before { background: linear-gradient(180deg, rgba(4, 11, 17, .96), rgba(4, 11, 17, .86) 10%, transparent 21%), linear-gradient(0deg, rgba(4, 11, 17, .98) 43%, rgba(4, 11, 17, .74) 50%, transparent 60%); }
+  .careers { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; gap: 0; min-height: 38rem; --words: 50%; }
+  .careers::before { background: linear-gradient(180deg, rgba(4, 11, 17, .96), rgba(4, 11, 17, .86) 10%, transparent 21%), linear-gradient(0deg, rgba(4, 11, 17, .98) var(--words), rgba(4, 11, 17, .74) calc(var(--words) + 7%), transparent calc(var(--words) + 17%)); }
   .careers-head .lead { display: none; }
   /* The bar right above already says it. */
   .careers-head .h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .role { grid-row: 3; align-self: start; margin-top: 0; height: calc(49dvh - var(--foot) - 4.4rem); min-height: 14.5rem; overflow-y: auto; scrollbar-width: none; -webkit-mask: linear-gradient(#000 calc(100% - 1.8rem), transparent); mask: linear-gradient(#000 calc(100% - 1.8rem), transparent); }
+  .role { grid-row: 3; align-self: start; margin-top: 0; height: calc(56dvh - var(--foot) - 4.4rem); min-height: 14.5rem; overflow-y: auto; scrollbar-width: none; -webkit-mask: linear-gradient(#000 calc(100% - 1.8rem), transparent); mask: linear-gradient(#000 calc(100% - 1.8rem), transparent); }
   .role .swap { padding-bottom: 1.8rem; }
   .role::before { display: none; }
   .role h2 { font-size: clamp(1.5rem, 6.8vw, 2.2rem); }
   .role .over, .role-where { font-size: 1.05em; }
-  .role .marks { font-size: 1.06em; }
+  .role .marks { font-size: 1.03em; line-height: 1.38; }
   .role-where { margin-bottom: .7rem; }
   .climb { grid-row: 4; width: 100%; max-width: none; margin-top: .4rem; }
   .climb button { justify-items: center; align-content: center; min-height: 3rem; padding: 0; }
@@ -131,23 +132,25 @@
   .gate-pin span, .gate-pin:not(.is-on) { display: none; }
 
   /* ---------------------------------------------------------------- skills: the tree above, what it says below it */
-  .systems { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 18.3rem; padding-bottom: calc(var(--foot) + 1.8rem); }
+  .systems { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) clamp(15.2rem, 26dvh, 18.3rem); }
   .systems::before { background: linear-gradient(180deg, rgba(4, 9, 14, .9), rgba(4, 9, 14, .5) 24%), radial-gradient(ellipse 90% 44% at 50% 40%, rgba(3, 9, 13, .74), transparent); }
   .systems-head { grid-column: 1; justify-content: center; }
   .tree { margin-bottom: 0; }
   /* The bar right above already says it. */
   .systems-head .h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .skill-in { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; align-content: start; gap: 0 2rem; padding: .9rem 1.3rem; }
+  .skill-in { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; align-content: start; gap: 0 2rem; padding: 1.15rem var(--pad); }
+  .skill.plate { padding: 0; }
   .skill-in > .marks { margin-top: .4rem; line-height: 1.35; }
   .skill-in > .marks { grid-column: 1 / 3; }
   .skill-tip { display: none; }
   .skill-in > .used { grid-column: 2; grid-row: 1 / 4; }
   .used h3 { margin-top: 0; }
+  .used ul { gap: .5rem; }
   .used a { grid-template-columns: 5.2rem 1fr; }
 
   /* ---------------------------------------------------------------- play: the garden fills the screen, buttons under the thumbs */
   .garden.is-ready::after { background: linear-gradient(180deg, rgba(4, 9, 14, .7), transparent 20%), linear-gradient(0deg, rgba(4, 9, 14, .97) 42%, rgba(4, 9, 14, .55) 62%, transparent 78%); }
-  .garden-title { left: var(--side); right: var(--side); top: auto; bottom: calc(var(--foot) + 1.9rem); width: auto; max-width: 40rem; gap: .75rem; transform: none; }
+  .garden-title { left: var(--side); right: var(--side); top: auto; bottom: calc(var(--foot) + var(--end) + .3rem); width: auto; max-width: 40rem; gap: .75rem; transform: none; }
   .garden-title .marks { gap: .3em; line-height: 1.32; }
   .nights { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; margin: .4rem -.4rem 0; }
   .nights .btn { min-height: 3.7rem; padding-inline: .4em; font-size: 1.04rem; white-space: nowrap; }
@@ -188,7 +191,7 @@
   .sent { min-height: 20rem; }
 
   /* ---------------------------------------------------------------- the long pages */
-  .wrap[data-document] { padding-top: calc(var(--bar) + 1.4rem); padding-bottom: 3rem; }
+  .wrap[data-document] { padding-top: calc(var(--bar) + var(--top) + .4rem); padding-bottom: 3rem; }
   .archive-head { gap: .5rem; margin-bottom: 1.4rem; }
   .archive-head .seg { width: 100%; }
   .archive-head .seg button { flex: 1; padding-inline: .3em; }
@@ -293,13 +296,16 @@
   .skill-head { margin-left: .8rem; padding-right: 3rem; }
   .used h3 { margin-top: 1.1rem; }
   .skill-close { display: grid; position: absolute; top: 1.1rem; right: var(--side); }
+  .nights small { font-size: .84em; }
 }
 
 /* Upright tablets have room to breathe. */
 @media (min-width: 620px) and (max-width: 900px), (min-width: 901px) and (max-aspect-ratio: 4/5) {
   .title-lede { font-size: 1.15rem; }
   .menu { width: 100%; max-width: 36rem; }
+  .careers { --words: 45%; }
   .role { width: min(100%, 40rem); height: calc(54dvh - var(--foot) - 4.4rem); }
+  .role .marks { font-size: 1.08em; line-height: 1.42; }
   .archive-grid { gap: 2rem 1.4rem; }
   .topics { grid-template-columns: repeat(4, 1fr); }
   /* The whole letter fits under its heading, without scrolling. */
@@ -307,7 +313,7 @@
   .contact::before { background: linear-gradient(180deg, rgba(4, 11, 17, .94), rgba(4, 11, 17, .84) 26%, transparent 42%), linear-gradient(0deg, rgba(4, 9, 14, .92) 36%, transparent 66%); }
   .contact-say { min-height: 0; max-width: 40rem; }
   .contact-say .h1 { font-size: 2.6rem; }
-  .contact-form { align-self: end; height: min(100%, 42rem); }
+  .contact-form { align-self: end; justify-self: stretch; width: 100%; max-width: none; height: min(100%, 42rem); }
   .form { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto minmax(4rem, 1fr) auto; height: 100%; gap: clamp(.6rem, 1.4vh, 1.1rem) 1.1rem; }
   .field textarea { height: 100%; }
   .form-end { display: flex; }
@@ -324,7 +330,7 @@
   /* the card sits in the corner of the sheet, beside the name */
   .about { --card: clamp(10.5rem, 30dvh - 8rem, 15rem); position: relative; align-content: center; }
   .sheet { grid-area: 1 / 1; }
-  .hero-card { grid-area: 1 / 1; z-index: 2; place-self: start; margin: 1.6rem 0 0 1.6rem; width: var(--card); }
+  .hero-card { grid-area: 1 / 1; z-index: 2; place-self: start; margin: var(--pad) 0 0 var(--pad); width: var(--card); }
   .hero-card-in { width: var(--card); }
   .sheet { max-width: none; justify-self: stretch; }
   .sheet > header { margin-left: calc(var(--card) + 1.8rem); }
@@ -386,7 +392,7 @@
 }
 /* The narrowest phones. */
 @media (max-width: 359px) {
-  :root { --side: .85rem; }
+  :root { --side: 1rem; }
   .bar { gap: .45rem; }
   .bar .round { width: 2rem; height: 2rem; }
   .bar-end, .bar .socials { gap: .16rem; }

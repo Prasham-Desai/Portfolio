@@ -15,7 +15,7 @@ const upright = () => window.innerWidth / window.innerHeight < 0.8;
  * words stay in the open sky beside the mountain (below it on phones), never on top of it.
  */
 const Careers = () => {
-  const root = useRef(null), gates = useRef([]), tabs = useRef([]);
+  const root = useRef(null), gates = useRef([]), tabs = useRef([]), climb = useRef(null), words = useRef(null);
   const [at, setAt] = useState(steps.length - 1);
   const [near, setNear] = useState(false);
   const s = steps[at];
@@ -27,7 +27,7 @@ const Careers = () => {
     if (!near) return undefined;
     const go = () => {
       const tall = upright(), [u, v] = GATES[tall ? 'tall' : 'wide'][at];
-      getWorld()?.aim('careers', tall ? { u, v, x: 0.5, y: 0.3, zoom: 1.32 } : { u, v, x: VIEWS[at][1] + (window.innerWidth <= 1180 ? 0.04 : 0), y: 0.46, zoom: VIEWS[at][0] }, 2.3);
+      getWorld()?.aim('careers', tall ? { u, v, x: 0.5, y: window.innerWidth < 620 ? 0.26 : 0.3, zoom: 1.32 } : { u, v, x: VIEWS[at][1] + (window.innerWidth <= 1180 ? 0.04 : 0), y: 0.46, zoom: VIEWS[at][0] }, 2.3);
     };
     go();
     window.addEventListener('resize', go);
@@ -36,21 +36,34 @@ const Careers = () => {
 
   // Pin the markers to the gates in the picture, wherever the camera has drifted to.
   useEffect(() => {
+    // What the banners keep clear of: the bar above, and the roles (the words, on phones) below.
+    let sky = 0, floor = 0, tall = 0;
+    const measure = () => {
+      sky = document.querySelector('.bar')?.getBoundingClientRect().bottom || 0;
+      floor = (upright() ? words : climb).current.offsetTop;
+      tall = parseFloat(getComputedStyle(document.documentElement).fontSize) * 7;
+    };
+    const sizes = new ResizeObserver(measure);
+    measure();
+    [root.current, words.current, climb.current].forEach((el) => sizes.observe(el));
     const put = (place) => {
       GATES[upright() ? 'tall' : 'wide'].forEach(([u, v], i) => {
         const el = gates.current[i];
         if (!el) return;
         const [x, y] = place(u, v, 0.55);
         el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-        el.classList.toggle('is-away', y > window.innerHeight - 40); // its foot is behind the roles and the key hints
+        el.classList.toggle('is-away', y > floor - 6);
+        // A gate close to the bar gets a shorter thread, so its stone never hides behind the bar.
+        const pin = Math.round(Math.min(tall, Math.max(tall * 0.42, y - sky + tall * 0.12)));
+        if (el.pin !== pin) { el.pin = pin; el.style.setProperty('--pin', `${pin}px`); }
       });
     };
     const world = getWorld();
-    if (world) return world.watch(put);
+    if (world) { const stop = world.watch(put); return () => { stop(); sizes.disconnect(); }; }
     const still = () => put((u, v) => [u * window.innerWidth, v * window.innerHeight]);
     still();
     window.addEventListener('resize', still);
-    return () => window.removeEventListener('resize', still);
+    return () => { sizes.disconnect(); window.removeEventListener('resize', still); };
   }, []);
 
   const choose = (n) => { setNear(true); setAt(n); };
@@ -74,7 +87,7 @@ const Careers = () => {
         <h1 id="careers-h" className="h1" data-in="title">Experience</h1>
         <p className="lead" data-in="up">From Unity trainee to building complete games in Unreal Engine 5.</p>
       </header>
-      <article id="role" role="tabpanel" aria-labelledby={`step-${at}`} className="role" data-in="up">
+      <article ref={words} id="role" role="tabpanel" aria-labelledby={`step-${at}`} className="role" data-in="up">
         <div key={s.key} className="swap">
           <p className="over">{s.when}</p>
           <h2>{s.title}</h2>
@@ -82,7 +95,7 @@ const Careers = () => {
           <ul className="marks">{s.points.map((p) => <li key={p}>{p}</li>)}</ul>
         </div>
       </article>
-      <div className="climb" role="tablist" aria-label="Roles, oldest first" style={{ '--at': at / (steps.length - 1) }} data-in="up">
+      <div ref={climb} className="climb" role="tablist" aria-label="Roles, oldest first" style={{ '--at': at / (steps.length - 1) }} data-in="up">
         {steps.map((x, i) => (
           <button
             key={x.key} ref={(el) => { tabs.current[i] = el; }} id={`step-${i}`} type="button" role="tab" data-first={i === at ? true : undefined} className={i < at ? 'is-past' : ''}

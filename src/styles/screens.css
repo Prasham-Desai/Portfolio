@@ -1,5 +1,5 @@
 /* The menu screens. On computers each one fills the window like a game screen. */
-.screen { position: relative; min-height: 100dvh; padding: calc(var(--bar) + 1.2rem) var(--side) calc(var(--foot) + 1.2rem); }
+.screen { position: relative; min-height: 100dvh; padding: calc(var(--bar) + var(--top)) var(--side) calc(var(--foot) + var(--end)); }
 .screen::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .screen-loading { display: grid; }
 .lost { display: grid; align-content: center; justify-items: start; gap: 1rem; }
@@ -37,7 +37,7 @@
 .games-info > :nth-child(3) { animation-delay: .08s; }
 .games-info > :nth-child(4) { animation-delay: .12s; }
 .games-info > :nth-child(5) { animation-delay: .16s; }
-.games-title { margin: .3rem 0 .7rem; padding-bottom: .06em; font-size: clamp(2.4rem, min(4.7vw, 9vh), 5.4rem); line-height: .96; }
+.games-title { margin: .3rem 0 .7rem; padding-bottom: .06em; font-size: clamp(2.4rem, min(4.7vw, 9vh), 4.1rem); line-height: .96; }
 .games-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .games-info .marks { margin: .9rem 0 1.4rem; }
 .games-view { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-width: 0; justify-items: end; gap: 1rem; min-height: 0; }
@@ -82,7 +82,7 @@
 .hero-back > div { position: relative; display: grid; align-content: center; justify-items: center; gap: .3rem; padding: 1.4rem; text-align: center; background: radial-gradient(circle at 50% 36%, #1b4650, #07161c 72%); box-shadow: 0 0 0 1px rgba(220, 197, 150, .7); }
 .hero-back .emblem { height: 4.6rem; margin-bottom: 1.4rem; color: var(--moon); }
 .hero-back strong { font: 600 1.7rem/1.1 var(--display); color: var(--moon); }
-.sheet { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 1.1rem; height: min(37rem, calc(100dvh - var(--bar) - var(--foot) - 2.4rem)); min-height: 26rem; }
+.sheet { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 1.1rem; height: min(37rem, calc(100dvh - var(--bar) - var(--foot) - var(--top) - var(--end))); min-height: 26rem; }
 .about-h { padding-bottom: .05em; font-size: clamp(2.4rem, min(4vw, 7.4vh), 4.4rem); line-height: 1; }
 .facts { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: .4rem 1.2rem; padding: .8rem 0 .75rem; border-block: 1px solid var(--line); line-height: 1.22; }
 .facts dt { font-weight: 700; font-size: .96em; color: var(--jade); }
@@ -129,7 +129,7 @@
 .careers-head .lead { font-size: 1.14em; max-width: none; color: var(--moon); text-shadow: 0 1px 4px rgba(2, 7, 11, .9); }
 .gates { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 /* A banner above each gate: a cut stone on a thread that ends at the top beam. */
-.gate-pin { position: absolute; left: 0; top: 0; pointer-events: auto; width: 3.2rem; height: 7rem; margin: -7rem 0 0 -1.6rem; }
+.gate-pin { --pin: 7rem; position: absolute; left: 0; top: 0; pointer-events: auto; width: 3.2rem; height: var(--pin); margin: calc(var(--pin) * -1) 0 0 -1.6rem; }
 .gate-pin i { position: absolute; left: 50%; top: 1.5rem; width: .8rem; height: .8rem; margin-left: -.4rem; background: linear-gradient(135deg, #cfe2df, #5b8a90); box-shadow: 0 0 0 3px rgba(5, 14, 20, .85); transform: rotate(45deg); transition: transform .4s var(--ease), background .3s; }
 .gate-pin::before { content: ''; position: absolute; left: 50%; top: 2.5rem; bottom: 0; width: 1px; background: linear-gradient(rgba(220, 232, 229, .85), rgba(220, 232, 229, .1)); }
 .gate-pin span { position: absolute; right: 100%; top: 1.9rem; font-weight: 700; font-size: 1.05rem; line-height: 1.1; white-space: nowrap; color: var(--moon); text-shadow: 0 1px 6px #02070b, 0 0 3px #02070b; transform: translate(.3rem, -50%); opacity: 0; transition: opacity .25s; }
@@ -143,7 +143,7 @@
 .role .over { font-size: 1.14em; }
 .role h2 { margin: .2rem 0 .3rem; font-size: clamp(2rem, 3.1vw, 3.4rem); line-height: 1.02; }
 .role-where { margin-bottom: clamp(.5rem, 1.6vh, 1.1rem); color: var(--bone); font-size: 1.16em; }
-.role .marks { gap: .55em; font-size: clamp(1.02em, 2.6vh, 1.2em); line-height: 1.42; color: #d3dfe0; text-shadow: 0 1px 3px rgba(2, 7, 11, .9); }
+.role .marks { gap: .55em; font-size: clamp(1.07em, 2.45vh, 1.2em); line-height: 1.42; color: #d3dfe0; text-shadow: 0 1px 3px rgba(2, 7, 11, .9); }
 /* The path, lit as far as the role that is open. */
 .climb { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); width: calc(100vw - var(--side) * 2); max-width: 78rem; }
 .climb::before, .climb::after { content: ''; position: absolute; left: .4rem; top: .5rem; width: 75%; height: 1px; background: rgba(200, 224, 222, .3); }
@@ -158,7 +158,7 @@
 .climb button[aria-selected="true"] i { background: linear-gradient(135deg, #fdf4d8, #b89d61); box-shadow: 0 0 0 3px #071219, 0 0 0 4px var(--gilt); transform: rotate(45deg) scale(1.1); }
 
 /* ------------------------------------------------------------------ skills: one tree for each discipline, always whole and in full view */
-.systems { display: grid; grid-template-columns: minmax(0, 1fr) min(25rem, 32vw); grid-template-rows: auto minmax(0, 1fr); gap: clamp(.3rem, 1.2vh, .9rem) clamp(1rem, 1.8vw, 2.2rem); height: 100dvh; padding-top: calc(var(--bar) + clamp(.5rem, 1.6vh, 1.2rem)); overflow: clip; }
+.systems { display: grid; grid-template-columns: minmax(0, 1fr) min(25rem, 32vw); grid-template-rows: auto minmax(0, 1fr); gap: clamp(.7rem, 2vh, 1.4rem) clamp(1.4rem, 2.6vw, 3.4rem); height: 100dvh; overflow: clip; }
 /* The night closes in round the tree, so that no light behind it touches a name. */
 .systems::before { background: linear-gradient(0deg, rgba(4, 9, 14, .9) 2.6rem, transparent 5.2rem), linear-gradient(180deg, rgba(4, 9, 14, .86), transparent 24%), radial-gradient(ellipse 48% 52% at 36% 44%, rgba(3, 9, 13, .78), rgba(3, 9, 13, .58) 60%, transparent); }
 .systems-head { grid-column: 1 / 3; display: flex; align-items: center; justify-content: space-between; gap: .4rem 2rem; }
@@ -216,7 +216,7 @@
 
 /* What the chosen skill is, and where it was put to work. The panel never changes size. */
 .skill { min-height: 0; max-height: 44rem; padding: 0; }
-.skill-in { height: 100%; padding: clamp(1rem, 2.2vh, 1.8rem) clamp(1.1rem, 1.5vw, 1.7rem); overflow: auto; scrollbar-width: none; }
+.skill-in { height: 100%; padding: clamp(1.15rem, 2.8vh, 2.1rem) var(--pad); overflow: auto; scrollbar-width: none; }
 .skill-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.5rem; min-height: 4.6rem; margin-left: 1rem; }
 .skill-head > i { width: 3.1rem; height: 3.1rem; }
 .skill-head .icon { width: 1.75rem; height: 1.75rem; }
@@ -245,7 +245,7 @@
 .contact-say .h1 { padding-bottom: .05em; font-size: clamp(2.2rem, 3.3vw, 3.9rem); line-height: .98; text-shadow: none; background-image: linear-gradient(180deg, #f1f4ea, #d5e5e1); }
 .address { display: flex; align-items: center; gap: .9rem; font-weight: 700; font-size: 1.16em; line-height: 1.2; color: var(--moon); }
 .address a { overflow-wrap: anywhere; }
-.contact-form { height: min(100%, 44rem); padding: clamp(.85rem, 2.8vh, 2.3rem) clamp(1.2rem, 2.2vw, 2.3rem); }
+.contact-form { height: min(100%, 44rem); padding: clamp(1rem, 2.8vh, 2.3rem) var(--pad); }
 .form { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto minmax(3.6rem, 1fr) auto; gap: clamp(.5rem, 1.7vh, 1.1rem) 1.2rem; height: 100%; }
 .form-head { grid-column: 1 / 3; display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: clamp(.3rem, 1.2vh, .8rem); border-bottom: 1px solid var(--line); }
 .form-head h2 { font-size: clamp(1.5rem, 3.4vh, 1.9rem); }
@@ -317,7 +317,7 @@ fieldset > .field-error { top: calc(-1.36em - .32rem); }
 .garden-title { position: absolute; left: var(--side); top: calc(50% + 1.4rem); width: min(33rem, 44vw); display: grid; gap: 1.05rem; transform: translateY(-50%); animation: rise 1.2s var(--ease); }
 .nights { display: flex; flex-wrap: wrap; gap: .8rem 1rem; margin: .7rem 0 0 -.4rem; }
 .nights .btn { flex-direction: column; gap: .2rem; min-height: 4.1rem; padding-inline: 1.9em; }
-.nights small { font: 500 .84em/1.2 var(--text); letter-spacing: 0; opacity: .78; font-variant-numeric: tabular-nums; }
+.nights small { font: 500 .92em/1.2 var(--text); letter-spacing: 0; opacity: .78; font-variant-numeric: tabular-nums; }
 /* The name of the night, over the flight across the garden. */
 .garden-night::before { content: ''; position: absolute; z-index: -1; inset: -3.5rem -9rem; background: radial-gradient(closest-side, rgba(2, 9, 14, .8), rgba(2, 9, 14, .55) 45%, transparent); }
 .garden-night { position: absolute; inset: auto 0 14%; display: grid; justify-items: center; gap: .3rem; text-align: center; text-shadow: 0 2px 24px #02070b, 0 0 60px #02070b; pointer-events: none; animation: rise 1.4s var(--ease); }
@@ -353,7 +353,7 @@ html[data-input="touch"] .thoughts .key { display: none; }
 .way.is-gate { --hue: #a5f7ea; scale: 1.3; }
 @keyframes point { 50% { transform: translateX(4px); } }
 
-.hud { position: absolute; inset: calc(var(--bar) + .8rem) var(--side) 1.4rem; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto 1fr auto; pointer-events: none; text-shadow: 0 1px 8px #02070b, 0 0 22px rgba(2, 7, 11, .8); }
+.hud { position: absolute; inset: calc(var(--bar) + var(--top)) var(--side) var(--end); display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto 1fr auto; pointer-events: none; text-shadow: 0 1px 8px #02070b, 0 0 22px rgba(2, 7, 11, .8); }
 .hud p { margin: 0; }
 .hud-goal { display: grid; gap: .3rem; justify-items: start; }
 .hud-lit, .hud-lives { display: flex; gap: .3rem; }
@@ -400,8 +400,7 @@ html[data-input="touch"] .thoughts .key { display: none; }
   .facts { grid-template-columns: repeat(2, auto); justify-content: start; gap: .3rem 2.4rem; }
   .slots button { height: 4.7rem; }
   .feats li { grid-template-columns: 8.6rem 1fr; }
-  .skill { width: min(20rem, 36vw); justify-self: end; }
-  .systems-head.is-beside { max-width: calc(100% - 21rem); }
+  .systems { grid-template-columns: minmax(0, 1fr) 18.6rem; gap: .9rem 1.2rem; }
   .contact { grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); gap: 2rem; }
   .contact-say .h1 { font-size: 2.1rem; }
 }
