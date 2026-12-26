@@ -12,6 +12,7 @@ export const profile = {
     'Game Developer building polished, end-to-end playable games in Unreal Engine 5 with AI-assisted production workflows, with 120+ games created at Parsewave. Prior professional experience shipping Unity mobile games on Android and iOS, with strengths in gameplay systems, multiplayer networking and performance optimization.',
 };
 
+/** Work experience, word for word as in the résumé, newest first. */
 export const roles = [
   {
     id: 'parsewave',
@@ -19,26 +20,34 @@ export const roles = [
     role: 'Game Developer',
     period: 'Nov 2026 – Present',
     place: 'Remote',
-    current: true,
     points: [
-      'Created 120+ games in Unreal Engine 5 using AI tools, owning delivery from concept and game rules through gameplay, art, UI, audio, testing and final packaging.',
-      'Scaled weekly production from an initial target of 20 games to nearly 40, while aiming for a highly polished, AA/AAA-style standard in every build.',
-      'Delivered complete, playable loops in UE 5.8 with C++ gameplay: title and controls, level progression, win and fail states, restart and results screens.',
-      'Refined characters, animation, cameras, lighting, level design and sound through quality reviews.',
-      'Used a reusable pipeline of Python tools, automated playthroughs and checks to catch defects.',
+      'Created 120+ games in Unreal Engine 5 using AI tools, owning delivery from concept to final packaging.',
+      'Scaled weekly production from a target of 20 games to nearly 40, aiming for AA/AAA-style polish in every build.',
+      'Delivered complete, playable UE 5.8 loops in C++: controls, progression, win/fail states and results screens.',
+      'Refined animation, cameras, lighting and sound, using Python tools and automated playthroughs to catch defects.',
     ],
   },
   {
-    id: 'indianic',
+    id: 'indianic-junior',
     company: 'IndiaNIC Infotech Ltd.',
-    role: 'Unity 3D Programmer',
-    period: 'May 2025 – April 2026',
+    role: 'Junior Game Developer',
+    period: 'Nov 2025 – Apr 2026',
     place: 'Ahmedabad, India',
     points: [
-      'Developed and deployed multiple production mobile games on Android and iOS with Unity and C#, covering gameplay, online systems, UI/UX, monetization and release pipelines.',
-      'Engineered end-to-end online multiplayer with Photon: matchmaking, room lifecycle, player sessions, connection states, friends, leaderboards and real-time state synchronization.',
-      'Implemented Firebase backend communication for player data, analytics and game services.',
+      'Deployed multiple production Unity games on Android and iOS, covering online systems, monetization and releases.',
+      'Engineered online multiplayer with Photon: matchmaking, rooms, friends, leaderboards and real-time state sync.',
       'Optimized large-scale gameplay with Unity DOTS, keeping mobile performance responsive.',
+    ],
+  },
+  {
+    id: 'indianic-trainee',
+    company: 'IndiaNIC Infotech Ltd.',
+    role: 'Game Developer Trainee',
+    period: 'May 2025 – Oct 2025',
+    place: 'Ahmedabad, India',
+    points: [
+      'Developed gameplay and UI/UX for Android and iOS mobile games with Unity and C#.',
+      'Implemented Firebase backend communication for player data, analytics and game services.',
     ],
   },
 ];
@@ -50,32 +59,18 @@ export const education = {
   place: 'Ahmedabad',
 };
 
-/** The professional path shown in the Careers section, oldest first. */
-export const path = [
-  {
-    id: 'indianic', company: 'IndiaNIC Infotech Ltd.', period: 'May 2025 – Apr 2026',
-    roles: [
-      { title: 'Game Developer Trainee', period: 'May 2025 – Oct 2025', points: [
-        'Built and polished gameplay systems in Unity for casual and multiplayer mobile titles.',
-        'Implemented UI flows, balancing tweaks, and content iteration based on internal playtests.',
-        'Supported bug fixing, optimization passes, and feature integration across active game builds.',
-      ] },
-      { title: 'Jr Game Developer', period: 'Nov 2025 – Apr 2026', points: [
-        'Owned feature implementation from prototype to production, including gameplay loops and progression systems.',
-        'Integrated backend-connected systems such as leaderboards, matchmaking, analytics, and live game data.',
-        'Collaborated with design and QA to ship stable builds while improving performance on Android and iOS devices.',
-      ] },
-    ],
-  },
-  {
-    id: 'unreal', company: 'Independent', period: 'May 2026 – Nov 2026',
-    roles: [
-      { title: 'Unreal Engine Specialization', points: [
-        'Architected diverse gameplay experiences in Unreal Engine 5, spanning 2D action platformers to 3D vehicle simulators.',
-        'Engineered complex modular systems, from physics-driven Chaos Vehicles to dynamic AI behaviors using Behavior Trees and NavMesh.',
-        'Designed production-ready UMG interfaces, seamless camera blending, and robust interactions with Blueprint visual scripting.',
-      ] },
-    ],
-  },
-  { id: 'parsewave', company: roles[0].company, period: roles[0].period, place: roles[0].place, roles: [{ title: roles[0].role, points: roles[0].points.slice(0, 4) }] },
-];
+/** The months of independent study between the two studios. Shown on the climb, not on the résumé. */
+export const study = {
+  id: 'unreal',
+  company: 'Independent',
+  role: 'Unreal Engine Specialization',
+  period: 'May 2026 – Nov 2026',
+  points: [
+    'Architected diverse gameplay experiences in Unreal Engine 5, spanning 2D action platformers to 3D vehicle simulators.',
+    'Engineered complex modular systems, from physics-driven Chaos Vehicles to dynamic AI behaviors using Behavior Trees and NavMesh.',
+    'Designed production-ready UMG interfaces, seamless camera blending, and robust interactions with Blueprint visual scripting.',
+  ],
+};
+
+/** The climb on the Experience screen, oldest first: one step for each gate on the mountain. */
+export const path = [roles[2], roles[1], study, roles[0]];

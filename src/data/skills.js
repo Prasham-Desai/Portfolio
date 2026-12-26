@@ -1,4 +1,4 @@
-// Categories, items and `did` follow the résumé.
+// Categories, items and `did` follow the résumé. `versions` and `full` are only written out on the résumé page.
 
 export const arsenal = [
   {
@@ -6,11 +6,11 @@ export const arsenal = [
     headline: 'Complete games, from title screen to results',
     did: [
       'Created 120+ games in Unreal Engine 5 with AI tools at Parsewave.',
-      'Delivered playable loops in UE 5.8 with C++: controls, level progression, win and fail states, restart and results.',
+      'Delivered complete, playable UE 5.8 loops in C++: controls, progression, win/fail states and results screens.',
       'Built patrol, chase and attack AI with Behavior Trees, Blackboards and NavMesh.',
     ],
     label: 'Unreal Engine',
-    pin: 'UE 5.6–5.8',
+    versions: 'UE 5.6–5.8',
     items: [
       'C++', 'Blueprints', 'UMG', 'Enhanced Input',
       'Animation Blueprints', 'C++ animation', 'Behavior Trees', 'Blackboards',
@@ -21,16 +21,15 @@ export const arsenal = [
     id: 'game',
     headline: 'Rules, feel and feedback working as one',
     did: [
-      'Own delivery from concept and game rules through gameplay, art, UI and audio.',
-      'Refine characters, animation, cameras, lighting, level design and sound through quality reviews.',
+      'Owned delivery of 120+ games, from concept to final packaging.',
+      'Refined animation, cameras, lighting and sound, aiming for AA/AAA-style polish in every build.',
       'Built 3D traversal, vehicle possession and camera blending.',
     ],
     label: 'Game Development',
-    pin: 'Systems',
     items: [
-      'Gameplay systems', 'Character movement', 'Combat',
+      'Gameplay systems', 'Movement', 'Combat',
       'Camera', 'UI/UX', 'Level design',
-      'Materials and lighting', 'Audio integration', 'Game state management',
+      'Materials', 'Lighting', 'Audio',
     ],
   },
   {
@@ -38,26 +37,25 @@ export const arsenal = [
     headline: 'A production line that ships and checks itself',
     did: [
       'Scaled weekly production from a target of 20 games to nearly 40.',
-      'Use a reusable pipeline of Python tools, automated playthroughs and checks to catch defects.',
-      'Take every build through testing and final packaging.',
+      'Used Python tools and automated playthroughs to catch defects.',
+      'Owned delivery from concept to final packaging.',
     ],
     label: 'AI & Production',
-    pin: 'Pipeline',
+    full: 'AI & Production Pipeline',
     items: [
-      'Claude Code', 'Python tooling', 'Unreal Editor scripting', 'Blender', 'FFmpeg',
-      'Automated playtesting and QA', 'Game packaging',
+      'Claude Code', 'Python', 'Unreal Editor scripting', 'Blender', 'FFmpeg',
+      'Automated playtesting and QA',
     ],
   },
   {
     id: 'unity',
     headline: 'Online mobile games at studio scale',
     did: [
-      'Engineered multiplayer with Photon: matchmaking, rooms, sessions, friends, leaderboards and state sync.',
-      'Connected Firebase for player data, analytics and game services.',
-      'Optimized large-scale gameplay with Unity DOTS for mobile.',
+      'Engineered online multiplayer with Photon: matchmaking, rooms, friends, leaderboards and real-time state sync.',
+      'Implemented Firebase backend communication for player data, analytics and game services.',
+      'Optimized large-scale gameplay with Unity DOTS, keeping mobile performance responsive.',
     ],
     label: 'Unity & Backend',
-    pin: 'Mobile + online',
     items: [
       'Unity 2D/3D', 'C#', 'DOTS', 'Photon',
       'Firebase', 'REST APIs', 'MERN Stack',
@@ -67,12 +65,11 @@ export const arsenal = [
     id: 'platforms',
     headline: 'Shipped where people play',
     did: [
-      'Developed and deployed production mobile games on Android and iOS.',
-      'Covered monetization and release pipelines.',
-      'Package final playable builds in Unreal Engine 5.',
+      'Deployed multiple production Unity games on Android and iOS.',
+      'Covered online systems, monetization and releases.',
+      'Packaged complete, playable builds in Unreal Engine 5.',
     ],
     label: 'Platforms & Tools',
-    pin: 'Ship',
     items: [
       'Windows', 'Android', 'iOS', 'Google Play Store',
       'Xcode', 'Git', 'GitHub', 'GitLab', 'Visual Studio', 'VS Code',

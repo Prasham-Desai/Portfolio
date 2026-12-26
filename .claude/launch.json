@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "portfolio",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set BROWSER=none&& set PORT=3000&& npm run dev"],
+      "port": 3000
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-// Lets any component leave a page through the block wipe (components/PageTransition.jsx).
+// Lets any component change screen through the ripple or the ink (ui/Wipe.jsx).
 let runner = null;
 export const setRunner = (fn) => { runner = fn; };
-export const transitionTo = (path, navigate) => (runner ? runner(path) : navigate(path));
+export const goTo = (path, navigate) => (runner ? runner(path) : navigate(path));
