@@ -1,0 +1,2 @@
+"use strict";(globalThis.webpackChunkprasham_portfolio=globalThis.webpackChunkprasham_portfolio||[]).push([[217],{9217(t,a,e){e.d(a,{T:()=>l,z:()=>o});const r=t=>({get:()=>{try{return JSON.parse(localStorage.getItem(t))}catch{return null}},set:a=>{try{localStorage.setItem(t,JSON.stringify(a))}catch{}}}),l=r("pd-last-game"),o=r("pd-garden")}}]);
+//# sourceMappingURL=217.666a69e2.chunk.js.map
