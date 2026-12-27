@@ -80,15 +80,25 @@ for n in ("hakama", "sash"): bpy.data.objects[n].modifiers.clear()
 body.modifiers.clear()
 new.modifiers.new("t", "SOLIDIFY").thickness = 0.007; ss = new.modifiers.new("s", "SUBSURF"); ss.levels = ss.render_levels = 2
 bb = np.array([v.co for v in done.vertices]); print("CAPE", bb.min(0), bb.max(0))
-# kasa: a woven straw hat sitting on the head, tied under the chin
-head = float(v[:, 2].max())
-hv, seg = [], 120
-for r, z in [(0, head + 0.085), (0.02, head + 0.083), (0.08, head + 0.056), (0.17, head + 0.006), (0.26, head - 0.052), (0.315, head - 0.092), (0.318, head - 0.098), (0.312, head - 0.099), (0.25, head - 0.062), (0.14, head - 0.004), (0.0, head + 0.05)]:
+# kasa: a woven straw hat, tilted a little from the head itself. A band inside it rests on the head and holds the crown LIFT above it
+LIFT = 0.045
+head = float(v[:, 2].max()); skull = v[v[:, 2] > head - 0.12]; top = skull[skull[:, 2] > head - 0.06]
+hv, seg, over = [], 120, 7
+prof = [(0, 0.085), (0.02, 0.083), (0.08, 0.056), (0.17, 0.006), (0.26, -0.052), (0.315, -0.092), (0.318, -0.098), (0.312, -0.099), (0.25, -0.055), (0.17, -0.003), (0.08, 0.047), (0.02, 0.074), (0.0, 0.076)]
+for r, z in prof:
     for k in range(seg):
-        t = k / seg * 2 * math.pi; q = 1 + 0.004 * math.sin(k * math.pi)
-        hv.append((math.cos(t) * r * q, math.sin(t) * r * q + 0.012, z + 0.0025 * (k % 2) * (r > 0.03)))
-hat = mesh("kasa", hv, [(i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k) for i in range(10) for k in range(seg)], straw)
-hat.rotation_euler = (math.radians(4), math.radians(2), 0); hat.location = (0, 0.07, 0.028)
+        t = k / seg * 2 * math.pi
+        hv.append((math.cos(t) * r, math.sin(t) * r, z + 0.0025 * (k % 2) * (r > 0.03)))
+hf = [(i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k) for i in range(len(prof) - 1) for k in range(seg)]
+hat = mesh("kasa", hv, hf, straw)
+hat.rotation_euler = (math.radians(4), math.radians(2), 0); hat.location = ((top[:, 0].min() + top[:, 0].max()) / 2, (top[:, 1].min() + top[:, 1].max()) / 2, head)
+bpy.context.view_layer.update()
+lining = BVHTree.FromPolygons([hat.matrix_world @ Vector(q) for q in hv], hf[over * seg:]); up = Vector((0, 0, 1))
+drop = min(d for d in (lining.ray_cast(Vector(map(float, q)), up)[3] for q in skull) if d is not None) - LIFT
+hat.location.z -= drop; print("HAT let down by", round(drop, 3))
+bx, by = (top[:, 0].max() - top[:, 0].min()) / 2 + 0.004, (top[:, 1].max() - top[:, 1].min()) / 2 + 0.004
+foot = [Vector((hat.location.x + math.cos(k / 64 * 2 * math.pi) * bx, hat.location.y + math.sin(k / 64 * 2 * math.pi) * by, head - 0.062)) for k in range(64)]
+mesh("band", foot + [q + up * (lining.ray_cast(q, up)[3] - drop + 0.001) for q in foot], [(k, (k + 1) % 64, (k + 1) % 64 + 64, k + 64) for k in range(64)], trim)
 # staff in the right hand, planted on the ground, with a lantern hung from its crook
 hand = v[np.argmax(v[:, 0])] if True else None
 palm = v[(v[:, 0] > v[:, 0].max() - 0.12)].mean(0); print("PALM", palm)
