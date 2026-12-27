@@ -308,7 +308,7 @@ fieldset > .field-error { top: calc(-1.36em - .32rem); }
 /* Sending. A light runs round the panel while the message travels. */
 .edge { position: absolute; inset: 0; z-index: -1; overflow: hidden; clip-path: var(--form); opacity: 0; transition: opacity .45s; pointer-events: none; }
 .edge.is-halo { inset: -.5rem; clip-path: none; border-radius: 1.6rem; filter: blur(16px); }
-.edge i { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; background: conic-gradient(from 0deg, transparent 4%, rgba(122, 232, 206, .55) 22%, #ffce7a 38%, #fff3d6 42%, #ff6f8d 46%, transparent 47%, transparent 54%, rgba(122, 232, 206, .55) 72%, #ffce7a 88%, #fff3d6 92%, #ff6f8d 96%, transparent 97%); }
+.edge i { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; background: conic-gradient(from 0deg, rgba(134, 207, 192, .16) 4%, rgba(134, 207, 192, .5) 24%, #86cfc0 42%, rgba(134, 207, 192, .16) 47%, rgba(134, 207, 192, .16) 54%, rgba(134, 207, 192, .5) 74%, #86cfc0 92%, rgba(134, 207, 192, .16) 97%); }
 .contact-form.is-sending .edge { opacity: 1; }
 .contact-form.is-sending .edge.is-halo { opacity: .5; }
 .contact-form.is-sending .edge i { animation: spin 2.6s linear infinite; }

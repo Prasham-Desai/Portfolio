@@ -15,6 +15,7 @@ import { sky } from './sky';
 const TINTS = { gold: '255, 206, 122', amber: '255, 142, 56', rose: '255, 92, 128', jade: '122, 232, 206' };
 const NEAR = [0.642, 0.9], FAR = [0.62, 0.722];     // where it touches the water, and where it comes to rest
 const FOOT = 0.9;                                   // how far down its own picture the lantern meets the water
+const WET = { w: 64, h: 88, air: 16 };               // the size its reflection is painted at, and the room it has to sway
 const LIT = 1.25, FLY = 1.75, DOWN = 4.35, REST = 22; // seconds
 
 const clamp = (v) => Math.min(1, Math.max(0, v)), soft = (v) => { const k = clamp(v); return k * k * (3 - 2 * k); };
@@ -47,7 +48,15 @@ export const readyLetter = () => {
       [[0.55, 0], [0.8, 0.1], [0.905, 0.62], [0.925, 1], [0.945, 0.5], [1, 0]].forEach(([k, a2]) => r.addColorStop(k, `rgba(255, 196, 120, ${a2})`));
       g.fillStyle = r; g.fillRect(0, 0, 256, 256);
     });
-    return { dark: a, lit: b, glow, ratio: b.naturalHeight / b.naturalWidth };
+    // What the lake shows of it: the lit lantern upside down, small and so soft, fading with its depth. `wet` is where the water moves it.
+    const image = paint(WET.w, WET.h, (c, w, h) => {
+      c.imageSmoothingQuality = 'high';
+      c.save(); c.translate(0, h); c.scale(1, -1); c.drawImage(b, 0, 0, b.naturalWidth, b.naturalHeight * (FOOT - 0.03), 0, 0, w, h); c.restore();
+      const fade = c.createLinearGradient(0, 0, 0, h);
+      for (let i = 0; i <= 8; i += 1) fade.addColorStop(i / 8, `rgba(0, 0, 0, ${((1 - i / 8) ** 1.3).toFixed(3)})`);
+      c.globalCompositeOperation = 'destination-in'; c.fillStyle = fade; c.fillRect(0, 0, w, h);
+    });
+    return { dark: a, lit: b, glow, image, wet: paint(WET.w + WET.air * 2, WET.h, () => {}), ratio: b.naturalHeight / b.naturalWidth };
   });
   kit.catch(() => { kit = null; });
   return kit;
@@ -112,18 +121,22 @@ export const sendLetter = (canvas, { rects = [], heart, still, onDown }) => {
     if (on > 0) { g.globalAlpha = p.a * on; g.drawImage(K.lit, -w / 2, -p.h / 2, w, p.h); }
     g.restore();
   };
-  /** Its light on the lake: the lantern itself upside down, broken up by the waves, and a long warm path under it. */
+  /** Its light on the lake: the lantern itself upside down, swaying slowly as one piece, and a long warm path under it. */
   const mirror = (p, t, a) => {
-    const w = p.h / K.ratio, n = p.h > 40 ? 20 : 9, iw = K.lit.naturalWidth, ih = K.lit.naturalHeight, len = p.h * 1.35;
+    const w = p.h / K.ratio, c = K.wet.getContext('2d'), wide = K.wet.width;
     g.globalCompositeOperation = 'lighter';
     stamp('amber', p.x, p.water + p.h * 0.05, p.h * 0.95, 0.42 * a, p.h * 0.26);
     stamp('rose', p.x, p.water + p.h * 0.75, p.h * 0.5, 0.3 * a, p.h * 1.7);
     stamp('gold', p.x, p.water + p.h * 0.5, p.h * 0.34, 0.42 * a, p.h * 1.25);
-    for (let i = 0; i < n; i += 1) {
-      const f = i / n, x = Math.sin(i * 1.9 + t * 2.6) * p.h * (0.012 + f * 0.05) + Math.sin(i * 0.7 - t * 1.7) * p.h * 0.02;
-      g.globalAlpha = a * 0.62 * (1 - f) ** 1.3 * (0.72 + 0.28 * Math.sin(i * 2.3 + t * 3.1));
-      g.drawImage(K.lit, 0, ih * (FOOT - 0.03) * (1 - f) - ih / n, iw, ih / n, p.x - w / 2 + x, p.water + f * len, w, len / n + 0.6);
+    // Put together apart from the picture and laid over it once, so that no seams or flicker show between its rows.
+    c.clearRect(0, 0, wide, WET.h);
+    for (let y = 0; y < WET.h; y += 2) {
+      const f = y / WET.h, x = (Math.sin(f * 7 - t * 0.9) * 1.1 + Math.sin(f * 15 + t * 0.55) * 0.6) * (0.3 + f * 2);
+      c.globalAlpha = 0.92 + 0.08 * Math.sin(f * 20 - t * 0.8);
+      c.drawImage(K.image, 0, y, WET.w, 2, WET.air + x, y, WET.w, 2);
     }
+    g.globalAlpha = a * 0.62;
+    g.drawImage(K.wet, p.x - (w * wide) / WET.w / 2, p.water, (w * wide) / WET.w, p.h * 1.35);
   };
 
   const frame = (now) => {
@@ -140,7 +153,7 @@ export const sendLetter = (canvas, { rects = [], heart, still, onDown }) => {
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     g.clearRect(0, 0, W, H);
 
-    const p = pose(t), on = soft((t - LIT) / 0.3), flick = 1 + Math.sin(t * 9.1) * 0.035 + Math.sin(t * 23.7) * 0.025, flash = t > LIT ? Math.exp(-(t - LIT) * 2.3) : 0;
+    const p = pose(t), on = soft((t - LIT) / 0.3), flick = 1 + (Math.sin(t * 9.1) * 0.035 + Math.sin(t * 23.7) * 0.025) * mix(1, 0.3, soft((t - DOWN) / 1.5)), flash = t > LIT ? Math.exp(-(t - LIT) * 2.3) : 0;
     p.a = soft((t - 0.42) / 0.5);
     if (stage === 0 && t >= LIT) {
       stage = 1;
