@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
-import { gsap } from 'gsap';
+import { useEffect, useRef, useState } from 'react';
 import { profile } from '../data/profile';
 import { play } from '../lib/sound';
 import { calm } from '../lib/settings';
 import { getWorld } from '../lib/world';
+import { sky } from '../lib/sky';
+import { readyLetter, sendLetter } from '../lib/letter';
+import { scrollToTop } from '../lib/scroll';
 import useEnter from '../ui/useEnter';
 import Socials from '../ui/Socials';
 import { ArrowIcon, CheckIcon, CopyIcon } from '../ui/Icons';
@@ -40,24 +42,18 @@ const Field = ({ name, label, error, children }) => (
   </div>
 );
 
-/** A sent message leaves as a paper lantern: down from the form, onto the lake, and away. */
-const release = (el, from) => {
-  if (!el || calm()) return;
-  const w = window.innerWidth, h = window.innerHeight, small = w <= 900 || w / h <= 0.8;
-  const start = from.getBoundingClientRect(), x0 = start.left + start.width / 2, y0 = Math.min(h * 0.7, start.top + start.height * 0.3);
-  const x1 = w * (small ? 0.62 : 0.46), y1 = h * (small ? 0.6 : 0.82), x2 = w * (small ? 0.72 : 0.56), y2 = h * 0.655;
-  gsap.timeline()
-    .set(el, { display: 'block' })
-    .fromTo(el, { x: x0, y: y0, scale: 0.3, opacity: 0, rotation: -8 }, { scale: 1.5, opacity: 1, rotation: 3, duration: 0.9, ease: 'power2.out' })
-    .to(el, { x: x1, duration: 2.2, ease: 'sine.inOut' }, 0.7)
-    .to(el, { y: y1, scale: 1, rotation: 0, duration: 2.2, ease: 'power1.in' }, 0.7)
-    .call(() => { getWorld()?.drop(x1 / w, (y1 + 20) / h, 0.9); play('light'); getWorld()?.pulse(); }, null, 2.9)
-    .to(el, { x: x2, y: y2, scale: 0.2, duration: 13, ease: 'power1.out' }, 3.1)
-    .to(el, { opacity: 0, duration: 2 }, 14);
+/** Everything that was written, as places on the screen. The light starts there. */
+const inked = (form) => {
+  const see = [...form.querySelectorAll('h2, legend, label, .topics span, input:not([type=radio]), textarea, .form-send')].map((el) => {
+    const r = el.getBoundingClientRect(), top = Math.max(0, r.top), foot = Math.min(sky.h, r.bottom);
+    return { left: r.left, top, width: r.width, height: foot - top };
+  }).filter((r) => r.height > 4);
+  return see.length ? see : [{ left: sky.w * 0.15, top: sky.h * 0.4, width: sky.w * 0.7, height: sky.h * 0.3 }];
 };
+const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
 const Contact = () => {
-  const root = useRef(null), sheet = useRef(null), lantern = useRef(null);
+  const root = useRef(null), sheet = useRef(null), light = useRef(null), stop = useRef(null), thanks = useRef(null);
   useEnter(root);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -69,6 +65,7 @@ const Contact = () => {
     id: `c-${name}`,
     name,
     value: form[name],
+    placeholder: name === 'opportunity' ? undefined : ' ', // lets the styles tell an empty field from a filled one
     'aria-invalid': errors[name] ? true : undefined,
     'aria-describedby': errors[name] ? `c-${name}-error` : undefined,
     onChange: (e) => {
@@ -85,6 +82,37 @@ const Contact = () => {
     } catch { window.location.href = `mailto:${profile.email}`; }
   };
 
+  // The lantern is fetched as soon as somebody starts to write, and put away when they leave.
+  const wrote = !!(form.name || form.email || form.message || form.opportunity);
+  useEffect(() => { if (wrote) readyLetter().catch(() => {}); }, [wrote]);
+  useEffect(() => () => { stop.current?.(); getWorld()?.aim('contact', null); }, []);
+  useEffect(() => { if (status === 'sent') thanks.current?.focus({ preventScroll: true }); }, [status]);
+
+  /** The letter turns to light, the panel opens on the lake, and the lantern goes out to the others. */
+  const release = async () => {
+    const box = sheet.current.getBoundingClientRect(), top = Math.max(box.top, 0), foot = Math.min(box.bottom, sky.h), still = calm();
+    stop.current?.();
+    light.current.className = still ? 'letter-light is-down' : 'letter-light';
+    // On narrow screens the lake lies to the right of the picture, so the camera turns to it.
+    const w = getWorld(), x = w?.place(0.64, 0.8)[0] / sky.w;
+    if (w && !(x > 0.2 && x < 0.86)) w.aim('contact', { u: 0.64, v: 0.5, x: 0.5, y: 0.5, zoom: 1.05 }, 2.6);
+    stop.current = sendLetter(light.current, {
+      rects: inked(sheet.current), heart: [box.left + box.width / 2, top + (foot - top) * 0.47], still,
+      onDown: () => light.current?.classList.add('is-down'),
+    });
+    if (!still) { setStatus('leaving'); await pause(620); }
+    scrollToTop(true);
+    setStatus('sent');
+  };
+  const again = () => {
+    setStatus('idle');
+    getWorld()?.aim('contact', null);
+    light.current.classList.add('is-gone');
+    const put = stop.current;
+    stop.current = null;
+    setTimeout(() => put?.(), 500);
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     const found = validate(form);
@@ -94,17 +122,16 @@ const Contact = () => {
       document.getElementById(`c-${Object.keys(found)[0]}`)?.focus();
       return;
     }
-    if (status === 'sending') return;
+    if (status === 'sending' || status === 'leaving') return;
     if (Date.now() - lastSent < 30000) { setStatus('wait'); return; }
     setStatus('sending');
     try {
       const { default: emailjs } = await import('@emailjs/browser');
-      await emailjs.send(SERVICE_ID, TEMPLATE_ID, { ...form, company: form.company || 'Not specified' }, PUBLIC_KEY);
+      await Promise.all([emailjs.send(SERVICE_ID, TEMPLATE_ID, { ...form, company: form.company || 'Not specified' }, PUBLIC_KEY), pause(calm() ? 0 : 900)]);
       setLastSent(Date.now());
-      setForm(EMPTY);
-      setStatus('sent');
       play('success');
-      release(lantern.current, sheet.current);
+      await release();
+      setForm(EMPTY);
     } catch (err) {
       console.error('EmailJS error:', err);
       setStatus('error');
@@ -112,10 +139,11 @@ const Contact = () => {
     }
   };
 
+  const busy = status === 'sending' || status === 'leaving';
   const fallback = `mailto:${profile.email}?subject=${encodeURIComponent(form.opportunity || 'Hello')}&body=${encodeURIComponent(`Name: ${form.name}\nCompany: ${form.company}\n\n${form.message}`)}`;
 
   return (
-    <section ref={root} className="screen contact" aria-labelledby="contact-h">
+    <section ref={root} className={`screen contact ${status === 'sent' ? 'is-sent' : ''}`} aria-labelledby="contact-h">
       <div className="contact-say">
         <h1 id="contact-h" className="h1" data-in="title">Let’s build something playable</h1>
         <p className="lead" data-in="up">Open to studio roles, freelance projects and collaborations. Based in {profile.location}, open to remote work and relocation.</p>
@@ -127,12 +155,13 @@ const Contact = () => {
         <div data-in="up"><Socials /></div>
       </div>
 
-      <div ref={sheet} className="contact-form plate" data-in="right">
+      <div ref={sheet} className={`contact-form plate is-${status}`} data-in="right">
+        <div className="edge is-halo" aria-hidden="true"><i /></div><div className="edge" aria-hidden="true"><i /></div>
         {status === 'sent' ? (
           <div className="sent" role="status">
-            <h2 className="glint">It’s on the water</h2>
+            <h2 ref={thanks} tabIndex={-1}>It’s on the water</h2>
             <p>Thanks for writing. Your message is on its way, and I’ll reply to the email address you gave.</p>
-            <button type="button" className="btn" onClick={() => setStatus('idle')}>Send another</button>
+            <button type="button" className="btn" onClick={again}>Send another</button>
           </div>
         ) : (
           <form className="form" onSubmit={submit} noValidate>
@@ -154,8 +183,8 @@ const Contact = () => {
             <Field name="company" label={<>Company <small>optional</small></>}><input type="text" autoComplete="organization" {...bind('company')} /></Field>
             <Field name="message" label="Message" error={errors.message}><textarea rows={4} data-lenis-prevent {...bind('message')} /></Field>
             <div className="form-end">
-            <button type="submit" className="btn btn-main form-send" disabled={status === 'sending'}>
-              {status === 'sending' ? <><span className="spin" /> Sending</> : <>Send message <ArrowIcon /></>}
+            <button type="submit" className="btn btn-main form-send" disabled={busy}>
+              {busy ? <><span className="beads" aria-hidden="true"><i /><i /><i /></span> Sending</> : <>Send message <ArrowIcon /></>}
             </button>
             <div role="alert" className="form-alert">
               {status === 'error' && <p>The message didn’t send. <a href={fallback}>Send it from your email app</a> instead.</p>}
@@ -165,7 +194,7 @@ const Contact = () => {
           </form>
         )}
       </div>
-      <div ref={lantern} className="lantern" aria-hidden="true"><i /></div>
+      <canvas ref={light} className="letter-light" aria-hidden="true" />
     </section>
   );
 };

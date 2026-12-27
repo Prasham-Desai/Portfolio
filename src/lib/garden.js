@@ -13,7 +13,9 @@ import { findPath } from './astar';
 import { loadKit, mix, smooth } from './gardenKit';
 import { buildNight, isTall } from './gardenBuild';
 import { gpu } from './gpu';
-import { claimPad } from './input';
+import { claimPad, device } from './input';
+import { atOnce, breath, frame as nextFrame, inPieces } from './pieces';
+import { preparing } from './prepare';
 import { calm, finePointer } from './settings';
 import { play } from './sound';
 import { GARDENS } from '../data/gardens';
@@ -41,9 +43,11 @@ export async function createGarden(box, { onChange, onClock, gone }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.16;
   const scene = new THREE.Scene();
+  const ready = preparing(renderer);
+  await breath();
   let kit;
-  try { kit = await loadKit(renderer, scene, rich); } catch (e) { renderer.dispose(); throw e; }
-  if (gone?.()) { kit.dispose(); renderer.dispose(); return null; }
+  try { kit = await loadKit(renderer, scene, rich, ready); } catch (e) { ready.dispose(); renderer.dispose(); throw e; }
+  if (gone?.()) { kit.dispose(); ready.dispose(); renderer.dispose(); return null; }
   box.appendChild(renderer.domElement);
   const notes = document.createElement('div');
   notes.className = 'thoughts';
@@ -82,12 +86,13 @@ export async function createGarden(box, { onChange, onClock, gone }) {
   // Round the player's feet: an arc points at whoever is growing suspicious, and closes as they become sure.
   const arcMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { sure: { value: 0 }, hue: { value: new THREE.Color('#ffc163') } }, vertexShader: 'varying vec2 p; void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 p; uniform float sure; uniform vec3 hue; void main() { float r = length(p), a = abs(atan(p.x, p.y)), w = .2 + sure * .62, k = smoothstep(.56, .575, r) * smoothstep(.645, .63, r) * smoothstep(w, w - .03, a) + smoothstep(.71, .69, r) * smoothstep(.62, .64, r) * smoothstep(.12, .02, a) ; if (k < .01) discard; gl_FragColor = vec4(hue * 1.5, k * smoothstep(.02, .15, sure)); }' });
 
+  await breath();
   const player = { ...kit.person('player', 0.66), wisp: new THREE.Group() };
   player.wisp.add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 12), kit.mats.cool), kit.halo('#9fe9d8', 0.62, 0.8));
   scene.add(player.g, player.wisp);
   // On small chips the garden's shadow is drawn once, and people stand on a soft blot instead.
   const blot = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: kit.spot, color: '#02080c', transparent: true, opacity: 0.75, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.035; m.renderOrder = 1; return m; };
-  if (!rich) player.g.add(blot());
+  if (!rich) { player.g.add(blot()); player.g.traverse((o) => { o.castShadow = false; }); }
   const trail = Array.from({ length: 7 }, (_, i) => { const h = kit.halo('#9fe9d8', 0.26 - i * 0.03, 0.34 - i * 0.045); scene.add(h); return h; });
 
   // ---------------------------------------------------------------- marks that outlive a night
@@ -102,34 +107,45 @@ export async function createGarden(box, { onChange, onClock, gone }) {
 
   // ---------------------------------------------------------------- one night
   let night = 0, G = null;
-  const build = (n) => {
-    const g = buildNight(kit, n, rich), root = g.root;
-    scene.add(root);
-    g.wardens = GARDENS[n].wardens.map((route) => {
+  const build = function* (n) {
+    const g = yield* buildNight(kit, n, rich), root = g.root;
+    g.notes = document.createDocumentFragment();
+    g.wardens = [];
+    for (const route of GARDENS[n].wardens) {
+      yield;
       const w = kit.person('warden', 0.7), cone = makeCone(), lamp = kit.handLamp(), path = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 })), arcM = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), arcMat());
       path.position.y = 0.06; path.visible = false; path.frustumCulled = false; arcM.visible = false; arcM.renderOrder = 5;
-      if (!rich) w.g.add(blot());
+      if (!rich) { w.g.add(blot()); w.g.traverse((o) => { o.castShadow = false; }); }
       root.add(w.g, cone, lamp.g, path, arcM);
-      const note = document.createElement('p'); notes.appendChild(note);
-      return { ...w, cone, lamp, line: path, arc: arcM, note, route, leg: 0, x: route[0][0] + 0.5, y: route[0][1] + 0.5, face: 0, state: 'patrol', doubt: 0, path: [], plan: 0, wait: 0, lost: 0, goal: null, pace: 0, looks: 0, dark: 0, glow: 1, swing: 0, light: { color: new THREE.Color(), power: 0, at: new THREE.Vector3() } };
-    });
+      const note = document.createElement('p'); g.notes.appendChild(note);
+      g.wardens.push({ ...w, cone, lamp, line: path, arc: arcM, note, route, leg: 0, x: route[0][0] + 0.5, y: route[0][1] + 0.5, face: 0, state: 'patrol', doubt: 0, path: [], plan: 0, wait: 0, lost: 0, goal: null, pace: 0, looks: 0, dark: 0, glow: 1, swing: 0, light: { color: new THREE.Color(), power: 0, at: new THREE.Vector3() } });
+    }
     g.lanterns.forEach((l) => { l.light = { color: new THREE.Color('#ffb765'), power: 0, at: new THREE.Vector3(l.x, l.high + 0.1, l.y + 0.1) }; });
     g.gate.light = { color: new THREE.Color('#9ff5ea'), power: 0, at: new THREE.Vector3(g.gate.x, 1.3, g.gate.z + 0.9) };
     g.door = { color: new THREE.Color('#ffb765'), power: 1.5, at: new THREE.Vector3(g.start[0], 1, g.start[1] + 0.5) };
     g.sources = [...g.lanterns.map((l) => l.light), ...g.wardens.map((w) => w.light), g.gate.light, g.door, ...g.lights];
-    g.ways = [...g.lanterns, g.gate].map((to) => { const el = document.createElement('i'); el.className = to === g.gate ? 'way is-gate' : 'way'; notes.appendChild(el); return { to, el }; });
-    g.prompt = document.createElement('p'); g.prompt.className = 'is-act'; g.prompt.hidden = true; notes.appendChild(g.prompt);
+    g.ways = [...g.lanterns, g.gate].map((to) => { const el = document.createElement('i'); el.className = to === g.gate ? 'way is-gate' : 'way'; g.notes.appendChild(el); return { to, el }; });
+    g.prompt = document.createElement('p'); g.prompt.className = 'is-act'; g.prompt.hidden = true; g.notes.appendChild(g.prompt);
     g.player = { x: g.start[0], y: g.start[1], face: Math.PI, vx: 0, vy: 0, speed: 0, noise: 0, hidden: false, reach: 0, toss: 0 };
     g.back = [...g.start];
+    return g;
+  };
+  /** Turns the moonlight to where a night lies. */
+  const aimMoon = (g) => {
     moon.position.set(g.W / 2 - 8, 18, g.H / 2 - 9); moon.target.position.set(g.W / 2, 0, g.H / 2);
     const s = moon.shadow.camera, far = Math.max(g.W, g.H) * 0.64; s.left = -far; s.right = far; s.top = far * 0.86; s.bottom = -far * 0.86; s.near = 1; s.far = 46; s.updateProjectionMatrix();
-    return g;
   };
 
   // ---------------------------------------------------------------- rules
   const game = { phase: 'ready', night: 0, nights: GARDENS.length, name: GARDENS[0].name, lit: 0, total: 0, lives: LIVES, danger: 'calm', hidden: false, pebble: 1, thoughts: false, open: false, snuff: false, aiming: false, times: [], seals: null };
   let clock = 0, pause = 0, pebble = 1, thrown = null, told = '', chased = false, near = null, aimAt = null, film = null;
-  const tell = () => { const now = JSON.stringify(game); if (now !== told) { told = now; onChange({ ...game }); } };
+  let open = false, was = '';
+  const tell = () => {
+    if (!open) return; // still behind the loader
+    const now = JSON.stringify(game);
+    if (now !== told) { told = now; onChange({ ...game }); }
+    if (game.phase !== was) { was = game.phase; foresee(); }
+  };
   const cell = (x, y) => Math.floor(y) * G.W + Math.floor(x);
   const sees = (ax, ay, bx, by) => { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 0.12); for (let i = 1; i < n; i += 1) if (isTall(G.at(Math.floor(ax + ((bx - ax) * i) / n), Math.floor(ay + ((by - ay) * i) / n)))) return false; return true; };
   const clear = (ax, ay, bx, by, r = 0.3) => { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 0.12); for (let i = 0; i <= n; i += 1) { const x = ax + ((bx - ax) * i) / (n || 1), y = ay + ((by - ay) * i) / (n || 1); if (G.solid.has(cell(x - r, y - r)) || G.solid.has(cell(x + r, y - r)) || G.solid.has(cell(x - r, y + r)) || G.solid.has(cell(x + r, y + r))) return false; } return true; };
@@ -165,20 +181,78 @@ export async function createGarden(box, { onChange, onClock, gone }) {
       w.leg = far; w.x = w.route[far][0] + 0.5; w.y = w.route[far][1] + 0.5; w.doubt = 0; w.state = 'patrol'; w.path = []; w.plan = 0; w.wait = 0; w.dark = 0;
     });
   };
+  const clearAway = (g) => {
+    scene.remove(g.root);
+    g.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); else if (o.geometry && !o.isSprite && !kit.shared.has(o.geometry)) o.geometry.dispose(); });
+    g.wardens.forEach((w) => { w.cone.geometry.dispose(); w.cone.material.dispose(); w.line.geometry.dispose(); w.arc.geometry.dispose(); w.arc.material.dispose(); });
+    g.free();
+  };
+  // Laying out a night takes a moment. So while a menu is up, the nights that may come next are laid out behind it, a little
+  // in each frame, and drawn once where nobody sees it. Whichever is chosen then opens at once.
+  const spare = new Map();
+  let practice = null;
+  const resting = () => ['ready', 'paused', 'won', 'lost'].includes(game.phase);
+  /** The next frame with a menu up. Nothing is laid out while someone plays. */
+  const lull = async () => { do await nextFrame(); while (!dead && !resting()); };
+  const ahead = async (n) => {
+    if (!GARDENS[n] || spare.has(n) || (n === night && !G.used)) return;
+    const s = { work: build(n), g: null }, going = () => !dead && spare.get(n) === s;
+    spare.set(n, s);
+    s.g = await inPieces(s.work, { ms: 3.5, rest: lull, going });
+    if (!going()) return;
+    await ready.compile(s.g.root, camera, scene, { target: composer?.renderTarget1 || null, ms: 3.5, rest: lull, going });
+    if (!going()) return;
+    const mine = ready.rehearsal(s.g.root, () => corner(s.g.root));
+    practice = mine;
+    while (going() && practice === mine) await nextFrame();
+  };
+  /** Draws a night that is not up yet into a single point of the picture, just before the real picture goes over it. */
+  const corner = (root) => {
+    const target = composer?.renderTarget1 || null, due = renderer.shadowMap.needsUpdate, seen = scene.children.filter((o) => !o.isLight && o.visible);
+    seen.forEach((o) => { o.visible = false; });
+    scene.add(root);
+    if (target) { target.scissor.set(0, 0, 1, 1); target.scissorTest = true; } else { renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); }
+    renderer.shadowMap.needsUpdate = rich;
+    renderer.setRenderTarget(target);
+    try { renderer.render(scene, camera); } finally {
+      renderer.setRenderTarget(null);
+      renderer.shadowMap.needsUpdate = due;
+      if (target) { target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height); } else renderer.setScissorTest(false);
+      scene.remove(root);
+      seen.forEach((o) => { o.visible = true; });
+    }
+  };
+  const foresee = async () => {
+    const { phase } = game, next = phase === 'ready' ? [1, 2, 0] : phase === 'won' ? [night + 1, night, 0] : phase === 'lost' || phase === 'paused' ? [night, 0] : [];
+    if (!next.length) return;
+    await new Promise((r) => { setTimeout(r, 700); }); // the menu comes in first
+    for (const n of next) { if (dead || game.phase !== phase) return; await ahead(n); }
+  };
+  const take = (n) => { const s = spare.get(n); spare.delete(n); practice = null; return s?.g || atOnce(s ? s.work : build(n)); };
   const load = (n) => {
-    if (G) { scene.remove(G.root); G.wardens.forEach((w) => { w.cone.geometry.dispose(); w.cone.material.dispose(); w.line.geometry.dispose(); w.arc.geometry.dispose(); w.arc.material.dispose(); }); G.free(); notes.textContent = ''; }
+    if (!G || n !== night || G.used) {
+      const old = G;
+      G = take(n);
+      if (old) { clearAway(old); notes.textContent = ''; }
+      scene.add(G.root); notes.appendChild(G.notes); aimMoon(G);
+    }
     night = n;
-    G = build(n);
     Object.assign(game, { night: n, name: GARDENS[n].name, lit: 0, total: G.lanterns.length, lives: LIVES, danger: 'calm', open: false, snuff: false, aiming: false, seals: null });
     clock = 0; pebble = 1; thrown = null; chased = false; aimAt = null; motes.length = 0; stone.visible = false;
     lamps.forEach((l) => { l.userData.from = null; l.intensity = 0; });
     place();
     snap = true;
-    if (!rich) { [player, ...G.wardens].forEach((w) => w.g.traverse((o) => { o.castShadow = false; })); renderer.shadowMap.needsUpdate = true; }
+    if (!rich) renderer.shadowMap.needsUpdate = true;
   };
 
-  const keys = new Set(), pad = { x: 0, y: 0, run: false }, stick = { on: false, x: 0, y: 0 };
+  const first = await inPieces(build(0), { ms: 8, going: () => !gone?.() });
+  if (!first) { kit.dispose(); ready.dispose(); composer?.dispose(); renderer.dispose(); renderer.domElement.remove(); notes.remove(); return null; }
+  spare.set(0, { g: first });
+
+  const keys = new Set(), pad = { x: 0, y: 0, run: false }, stick = { on: false, x: 0, y: 0, run: false };
   const pointer = { x: 0, y: 0, seen: false, down: false, run: false };
+  // The size of the picture, kept so that no frame has to ask the page for it.
+  const view = { width: box.clientWidth || 1, height: box.clientHeight || 1 };
   let snap = true, time = 0, last = 0, raf = 0, dead = false, shake = 0;
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), look = new THREE.Vector3(), eyeV = new THREE.Vector3(), lookV = new THREE.Vector3(), ray = new THREE.Raycaster(), flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(), v = new THREE.Vector3(), hue = new THREE.Color();
   const under = (px, py) => { const r = box.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((px - r.left) / r.width) * 2 - 1, 1 - ((py - r.top) / r.height) * 2), camera); return ray.ray.intersectPlane(flat, hit) ? [Math.min(G.W - 1, Math.max(1, hit.x)), Math.min(G.H - 1, Math.max(1, hit.z))] : null; };
@@ -202,13 +276,13 @@ export async function createGarden(box, { onChange, onClock, gone }) {
 
   const movePlayer = (dt) => {
     const p = G.player;
-    let x = 0, y = 0, run = keys.has('shift') || pad.run;
+    let x = 0, y = 0, run = keys.has('shift') || pad.run || stick.run;
     if (keys.has('arrowleft') || keys.has('a')) x -= 1;
     if (keys.has('arrowright') || keys.has('d')) x += 1;
     if (keys.has('arrowup') || keys.has('w')) y -= 1;
     if (keys.has('arrowdown') || keys.has('s')) y += 1;
     if (Math.hypot(pad.x, pad.y) > 0.25) { x = pad.x; y = pad.y; }
-    if (stick.on) { x = stick.x; y = stick.y; run = Math.hypot(x, y) > 1.45; }
+    if (stick.on) { x = stick.x; y = stick.y; }
     let len = Math.hypot(x, y);
     if (len > 0.12) p.go = null;
     else if (p.go) {
@@ -230,7 +304,7 @@ export async function createGarden(box, { onChange, onClock, gone }) {
 
   const caught = () => {
     game.lives -= 1; game.phase = 'caught'; pause = 1.7; shake = 0.6; aimAt = null; game.aiming = false;
-    play('lose');
+    play('lose'); navigator.vibrate?.([40, 60, 90]);
   };
   const think = (w, dt) => {
     const p = G.player, dx = p.x - w.x, dy = p.y - w.y, d = Math.hypot(dx, dy), dark = w.state === 'dark';
@@ -341,7 +415,7 @@ export async function createGarden(box, { onChange, onClock, gone }) {
   const project = (x, h, y, r) => { v.set(x, h, y).project(camera); return [((v.x + 1) / 2) * r.width, ((1 - v.y) / 2) * r.height, v.z]; };
   const put = (el, x, y) => { el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
   const drawNotes = () => {
-    const live = game.phase === 'play', r = { width: box.clientWidth, height: box.clientHeight };
+    const live = game.phase === 'play', r = view;
     notes.hidden = !live && game.phase !== 'caught';
     G.wardens.forEach((w) => {
       const pts = game.thoughts && w.path.length ? [[w.x, w.y], ...w.path] : null;
@@ -356,13 +430,13 @@ export async function createGarden(box, { onChange, onClock, gone }) {
       if (w.note.textContent !== say) { w.note.textContent = say; w.note.className = `is-${w.state} ${game.thoughts ? '' : 'is-mark'}`; }
     });
     // What to reach next. Off the screen, a pointer waits at the edge; on it, the place speaks for itself.
-    const side = r.width < 700 ? 30 : 54, top = r.width < 700 ? 130 : 150, foot = r.width < 700 ? 150 : 90;
+    const low = r.height < 500, thumbs = device.get() === 'touch', side = low ? 44 : r.width < 700 ? 30 : 54, top = low ? 104 : r.width < 700 ? 130 : 150, foot = low ? 40 : r.width < 700 ? 150 : 90;
     G.ways.forEach(({ to, el }) => {
       const want = live && (to === G.gate ? game.open : !to.lit);
       if (!want) { el.hidden = true; return; }
       const [x, y] = project(to.x, 0.8, to.y, r), out = x < side || x > r.width - side || y < top - 40 || y > r.height - foot;
       el.hidden = !out;
-      if (out) { const cx = r.width / 2, cy = r.height / 2, a = Math.atan2(y - cy, x - cx), k = Math.min((x > cx ? r.width - side - cx : cx - side) / Math.max(1, Math.abs(x - cx)), (y > cy ? r.height - foot - cy : cy - top) / Math.max(1, Math.abs(y - cy))); put(el, cx + (x - cx) * k, cy + (y - cy) * k); el.style.setProperty('--turn', `${a.toFixed(3)}rad`); }
+      if (out) { const cx = r.width / 2, cy = r.height / 2, a = Math.atan2(y - cy, x - cx), k = Math.min((x > cx ? r.width - side - cx : cx - side) / Math.max(1, Math.abs(x - cx)), (y > cy ? r.height - foot - cy : cy - top) / Math.max(1, Math.abs(y - cy))); let ex = cx + (x - cx) * k; const ey = cy + (y - cy) * k; if (thumbs && ey > r.height - 210) ex = Math.min(r.width - 210, Math.max(220, ex)); put(el, ex, ey); el.style.setProperty('--turn', `${a.toFixed(3)}rad`); }
     });
     G.prompt.hidden = !(live && near);
     if (live && near) { const [x, y] = project(near.x, 1.5, near.y, r); put(G.prompt, Math.min(r.width - 90, Math.max(90, x)), Math.max(70, y)); if (!G.prompt.dataset.on) { G.prompt.dataset.on = '1'; G.prompt.innerHTML = '<kbd class="key">E</kbd>Snuff the lamp'; } }
@@ -383,10 +457,12 @@ export async function createGarden(box, { onChange, onClock, gone }) {
       heart.way.set(p.mx || 0, 0, p.my || 0).multiplyScalar(0.36);
       glide(heart.lead, heart.way, heart.leadV, dt, 0.95);
     } else { heart.at.set(p.x, 0, p.y); heart.lead.set(0, 0, 0); heart.leadV.set(0, 0, 0); }
-    const far = tall ? 1.2 : 1, up = 10 * far, back = 8.9 * far, wide = Math.hypot(up, back) * Math.tan((camera.fov * Math.PI) / 360), room = Math.max(1.5, wide * camera.aspect - (tall ? 0.6 : 1.8));
+    const far = tall ? 1.2 : view.height < 500 ? 0.88 : 1, up = 10 * far, back = 8.9 * far, wide = Math.hypot(up, back) * Math.tan((camera.fov * Math.PI) / 360), room = Math.max(1.5, wide * camera.aspect - (tall ? 0.6 : 1.8));
     const hold = (q, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, q)));
     // Keep the picture filled with the garden rather than what is outside it.
-    aim.set(hold(heart.at.x + heart.lead.x, room, G.W - room), 0.3, hold(heart.at.z + heart.lead.z + (tall ? 0.9 : 0), tall ? 4.6 : 3.1, G.H - (tall ? 6 : 4.3))); eye.set(aim.x, up, aim.z + back);
+    // On a low screen under thumbs it may show more of the outside, so nobody has to walk beneath the stick or the buttons.
+    const thumbs = device.get() === 'touch' && !tall && view.height < 560, give = thumbs ? 2.3 : 0;
+    aim.set(hold(heart.at.x + heart.lead.x, room - give, G.W - room + give), 0.3, hold(heart.at.z + heart.lead.z + (tall ? 0.9 : thumbs ? 0.5 : 0), tall ? 4.6 : 3.1, G.H - (tall ? 6 : thumbs ? 3.1 : 4.3))); eye.set(aim.x, up, aim.z + back);
   };
   const drawCamera = (dt) => {
     const p = G.player, tall = camera.aspect < 0.85;
@@ -522,7 +598,7 @@ export async function createGarden(box, { onChange, onClock, gone }) {
   const frame = (now) => {
     raf = 0;
     if (dead) return;
-    if (!document.hidden) raf = requestAnimationFrame(frame);
+    if (!document.hidden && !covered) raf = requestAnimationFrame(frame);
     if (beat.last) { const g = (now - beat.last) / 1000; if (g > 0.003) beat.gaps.push(g); if (beat.gaps.length >= 90) { beat.refresh = [...beat.gaps].sort((x, y) => x - y)[4]; beat.gaps.length = 0; } }
     beat.last = now;
     beat.tick += 1;
@@ -531,6 +607,7 @@ export async function createGarden(box, { onChange, onClock, gone }) {
     last = now;
     if (rich) renderer.shadowMap.needsUpdate = true;
     if (game.phase !== 'paused') { time += dt; kit.wind.value = time; step(dt); }
+    if (practice && resting() && !practice()) practice = null;
     render();
     if (!real || real > 0.25) return;
     beat.seen += 1;
@@ -544,10 +621,12 @@ export async function createGarden(box, { onChange, onClock, gone }) {
     } else if (beat.every > 1 && !beat.tried && !beat.late) { beat.calm += 1; if (beat.calm > 12) { beat.every -= 1; beat.tried = true; } } else beat.calm = 0;
     beat.seen = beat.late = beat.slow = 0;
   };
-  const wake = () => { if (!raf && !dead) { last = 0; beat.last = 0; raf = requestAnimationFrame(frame); } };
+  let covered = false; // the phone is upright, and the garden is covered
+  const wake = () => { if (!raf && !dead && !covered) { last = 0; beat.last = 0; raf = requestAnimationFrame(frame); } };
   const resize = () => {
     const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
+    view.width = w; view.height = h;
     renderer.setSize(w, h); composer?.setPixelRatio(ratio); composer?.setSize(w, h);
     camera.aspect = w / h; camera.fov = camera.aspect < 0.85 ? 44 : 36; camera.updateProjectionMatrix();
   };
@@ -574,27 +653,19 @@ export async function createGarden(box, { onChange, onClock, gone }) {
   };
   const onUp = (e) => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ' || k === 'f') toss(); };
   const walkTo = (x, y) => { const to = under(x, y); if (to) { const p = G.player, way = route(p.x, p.y, ...to); if (way.length || cell(p.x, p.y) === cell(...to)) p.go = [...way.slice(0, -1), G.solid.has(cell(...to)) ? way[way.length - 1] || [p.x, p.y] : to]; } };
-  let finger = null, tapped = 0;
+  let tapped = 0;
   const onDown = (e) => {
     if (game.phase === 'intro') { endFilm(); return; }
     if (game.phase !== 'play') return;
     if (e.button === 2) { pointer.seen = true; draw(); return; }
     if (e.button) return;
-    if (e.pointerType === 'touch') { finger = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), moved: false }; return; }
+    if (e.pointerType === 'touch') return; // thumbs have the stick and the buttons
     const now = performance.now();
     pointer.run = now - tapped < 320; tapped = now; pointer.down = true;
     walkTo(e.clientX, e.clientY);
   };
   const onMove = (e) => {
-    if (e.pointerType === 'touch') {
-      if (!finger || e.pointerId !== finger.id) return;
-      const dx = e.clientX - finger.x, dy = e.clientY - finger.y;
-      if (!finger.moved && Math.hypot(dx, dy) < 9) return;
-      finger.moved = true;
-      stick.on = true; stick.x = dx / 58; stick.y = dy / 58;
-      const l = Math.hypot(dx, dy); if (l > 104) { finger.x += dx * (1 - 104 / l); finger.y += dy * (1 - 104 / l); }
-      return;
-    }
+    if (e.pointerType === 'touch') return;
     pointer.x = e.clientX; pointer.y = e.clientY;
     if (e.movementX || e.movementY) pointer.seen = true;
     if (pointer.down && game.phase === 'play' && performance.now() - tapped > 180) { tapped = performance.now() - 320; walkTo(e.clientX, e.clientY); }
@@ -602,7 +673,6 @@ export async function createGarden(box, { onChange, onClock, gone }) {
   const onLift = (e) => {
     if (e.button === 2) toss();
     pointer.down = false;
-    if (finger && e.pointerId === finger.id) { if (!finger.moved && performance.now() - finger.at < 400) walkTo(finger.x, finger.y); finger = null; stick.on = false; stick.x = stick.y = 0; }
   };
   const onMenu = (e) => { if (game.phase === 'play') e.preventDefault(); };
   const onHide = () => { if (document.hidden) { if (game.phase === 'play') api.pause(); } else wake(); };
@@ -626,7 +696,7 @@ export async function createGarden(box, { onChange, onClock, gone }) {
   const api = {
     play: (n = night) => {
       const again = game.phase !== 'ready' && n === night;
-      load(n); claim(true);
+      load(n); G.used = true; claim(true);
       if (again || calm()) { game.phase = 'play'; play('start'); } else {
         const V3 = (x, y, z) => new THREE.Vector3(x, y, z), g = G.gate, tall = camera.aspect < 0.85, L = [...G.lanterns].sort((a, b) => a.y - b.y).filter((_, i, l) => l.length < 4 || i % 2 === 0).slice(0, 3);
         game.phase = 'intro'; follow(G.player, tall);
@@ -636,29 +706,42 @@ export async function createGarden(box, { onChange, onClock, gone }) {
       tell(); wake();
     },
     skip: () => endFilm(),
-    pause: () => { if (game.phase !== 'play') return; game.phase = 'paused'; keys.clear(); aimAt = null; claim(false); play('back'); tell(); },
+    pause: () => { if (game.phase !== 'play') return; game.phase = 'paused'; keys.clear(); stick.on = stick.run = false; aimAt = null; claim(false); play('back'); tell(); },
     resume: () => { if (game.phase !== 'paused') return; game.phase = 'play'; claim(true); play('toggle'); tell(); wake(); },
     menu: () => { film = null; load(0); game.phase = 'ready'; claim(false); tell(); },
     draw, toss, snuff, thoughts: () => { game.thoughts = !game.thoughts; play('toggle'); tell(); },
+    /** The stick on touch screens: which way, and how hard, up to 1. */
+    steer: (x, y) => { stick.on = !!(x || y); stick.x = x; stick.y = y; if (stick.on) pointer.seen = false; },
+    run: (on) => { stick.run = on; },
+    /** Nothing moves while the phone is upright. A night in progress waits on its pause card. */
+    hold: (on) => { if (on === covered) return; covered = on; if (on) { if (game.phase === 'play') api.pause(); } else { snap = true; wake(); } },
     /** Phones aim by sliding the thumb off the pebble button. */
-    aimBy: (dx, dy) => { const p = G.player, l = Math.hypot(dx, dy); if (aimAt) aimAt.free = l > 12 ? [p.x + (dx / l) * Math.min(7, l / 16), p.y + (dy / l) * Math.min(7, l / 16)] : null; },
+    aimBy: (dx, dy) => { const p = G.player, l = Math.hypot(dx, dy); if (aimAt) aimAt.free = l > 10 ? [p.x + (dx / l) * Math.min(7, l / 11), p.y + (dy / l) * Math.min(7, l / 11)] : null; },
     release: () => claim(false),
     stop: () => {
       dead = true; cancelAnimationFrame(raf); claim(false); watch.disconnect();
       window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onUp);
       box.removeEventListener('pointerdown', onDown); box.removeEventListener('contextmenu', onMenu); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onLift); window.removeEventListener('pointercancel', onLift);
       document.removeEventListener('visibilitychange', onHide); window.removeEventListener('blur', onBlur);
-      G?.free(); scene.traverse((o) => { o.geometry?.dispose(); }); kit.dispose();
+      if (G) clearAway(G); spare.forEach((s) => s.g && clearAway(s.g)); spare.clear(); scene.traverse((o) => { o.geometry?.dispose(); }); kit.dispose(); ready.dispose();
       composer?.dispose(); renderer.dispose(); renderer.domElement.remove(); notes.remove();
     },
   };
   if (process.env.NODE_ENV !== 'production') box.garden = { api, game, camera, renderer, scene, lamps, get G() { return G; }, get ratio() { return ratio; }, get beat() { return beat; }, keys, step, cell, walkTo: (x, y) => { G.player.go = route(G.player.x, G.player.y, x, y); }, freeze: (on) => { if (on) { cancelAnimationFrame(raf); raf = 1; } else { raf = 0; wake(); } }, look: () => { step(0.0001); render(); } };
   resize();
+  await breath();
   load(0);
-  // Compile everything before the loader lifts, so the first steps do not stutter.
+  await breath();
+  // Everything is compiled, unpacked and drawn once before the loader lifts, so the first steps do not stutter.
   step(0.016);
-  try { await renderer.compileAsync(scene, camera); } catch { /* older drivers compile as they go */ }
-  if (gone?.()) { api.stop(); return null; }
+  await breath();
+  const going = () => !gone?.();
+  for (const t of Object.values(kit.pics)) { if (going()) { renderer.initTexture(t); await breath(); } }
+  await ready.compile(scene, camera, scene, { target: composer?.renderTarget1 || null, going });
+  await ready.rehearse(scene, () => { renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(composer?.renderTarget1 || null); renderer.render(scene, camera); renderer.setRenderTarget(null); }, going);
+  if (going()) { await nextFrame(); renderer.shadowMap.needsUpdate = true; render(); await nextFrame(); }
+  if (!going()) { api.stop(); return null; }
+  open = true;
   tell();
   wake();
   return api;

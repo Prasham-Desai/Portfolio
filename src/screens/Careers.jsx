@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { path } from '../data/profile';
 import { GATES } from '../data/world';
 import { getWorld } from '../lib/world';
+import { onSky, sky } from '../lib/sky';
 import { play } from '../lib/sound';
 import useEnter from '../ui/useEnter';
 
 const steps = path.map((x) => ({ key: x.id, title: x.role, when: x.period, where: [x.company, x.place].filter(Boolean).join(', '), points: x.points }));
 // How close the camera comes to each gate, and where on the screen it stands: right of the words.
 const VIEWS = [[1.55, 0.72], [1.35, 0.82], [1.6, 0.7], [1.6, 0.72]];
-const upright = () => window.innerWidth / window.innerHeight < 0.8;
+const upright = () => sky.upright;
 
 /**
  * The climb. Each lit gate on the mountain is a role. Choosing one walks the camera up to it, and the
- * words stay in the open sky beside the mountain (below it on phones), never on top of it.
+ * words stay in the open sky beside the mountain, never on top of it. On upright screens the whole
+ * climb is in view above the words, so the picture stays where it is and only the lit gate changes.
  */
 const Careers = () => {
   const root = useRef(null), gates = useRef([]), tabs = useRef([]), climb = useRef(null), words = useRef(null);
@@ -27,11 +29,10 @@ const Careers = () => {
     if (!near) return undefined;
     const go = () => {
       const tall = upright(), [u, v] = GATES[tall ? 'tall' : 'wide'][at];
-      getWorld()?.aim('careers', tall ? { u, v, x: 0.5, y: window.innerWidth < 620 ? 0.26 : 0.3, zoom: 1.32 } : { u, v, x: VIEWS[at][1] + (window.innerWidth <= 1180 ? 0.04 : 0), y: 0.46, zoom: VIEWS[at][0] }, 2.3);
+      getWorld()?.aim('careers', tall ? { v, above: words.current.offsetTop / sky.h - 0.035 } : { u, v, x: VIEWS[at][1] + (sky.w <= 1180 ? 0.04 : 0), y: 0.46, zoom: VIEWS[at][0] }, 2.3);
     };
     go();
-    window.addEventListener('resize', go);
-    return () => window.removeEventListener('resize', go);
+    return onSky(go);
   }, [at, near]);
 
   // Pin the markers to the gates in the picture, wherever the camera has drifted to.
@@ -40,7 +41,9 @@ const Careers = () => {
     let sky = 0, floor = 0, tall = 0;
     const measure = () => {
       sky = document.querySelector('.bar')?.getBoundingClientRect().bottom || 0;
-      floor = (upright() ? words : climb).current.offsetTop;
+      const under = (upright() ? words : climb).current;
+      if (!under) return;
+      floor = under.offsetTop;
       tall = parseFloat(getComputedStyle(document.documentElement).fontSize) * 7;
     };
     const sizes = new ResizeObserver(measure);
@@ -60,10 +63,10 @@ const Careers = () => {
     };
     const world = getWorld();
     if (world) { const stop = world.watch(put); return () => { stop(); sizes.disconnect(); }; }
-    const still = () => put((u, v) => [u * window.innerWidth, v * window.innerHeight]);
+    const still = () => put((u, v) => [u * sky.w, v * sky.h]);
     still();
-    window.addEventListener('resize', still);
-    return () => { sizes.disconnect(); window.removeEventListener('resize', still); };
+    const stop = onSky(still);
+    return () => { sizes.disconnect(); stop(); };
   }, []);
 
   const choose = (n) => { setNear(true); setAt(n); };
@@ -100,7 +103,7 @@ const Careers = () => {
           <button
             key={x.key} ref={(el) => { tabs.current[i] = el; }} id={`step-${i}`} type="button" role="tab" data-first={i === at ? true : undefined} className={i < at ? 'is-past' : ''}
             aria-selected={i === at} aria-controls="role" tabIndex={i === at ? 0 : -1} onClick={() => { choose(i); play('gate'); }} onKeyDown={key} data-sfx="none"
-          ><i /><span>{x.title}<small>{x.when}</small></span></button>
+          ><i /><b aria-hidden="true">{x.when.split(' – ')[0]}</b><span>{x.title}<small>{x.when}</small></span></button>
         ))}
       </div>
     </section>

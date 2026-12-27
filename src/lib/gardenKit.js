@@ -3,6 +3,7 @@
  * the surfaces are scans, laid on from three sides so nothing needs unwrapping.
  */
 import * as THREE from 'three';
+import { breath } from './pieces';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -23,24 +24,36 @@ import forestNor from '../art/garden/forest-nor.webp';
 import pebbles from '../art/garden/pebbles.webp';
 
 const PICTURES = { gravel, gravelNor, rock, rockNor, roof, roofNor, plaster, plasterNor, planks, planksNor, forest, forestNor, pebbles };
-let files = null;
-const fetchFiles = () => {
-  files = files || Promise.all([
-    new GLTFLoader().loadAsync(peopleFile), new GLTFLoader().loadAsync(propsFile),
-    ...Object.entries(PICTURES).map(([k, url]) => new THREE.TextureLoader().loadAsync(url).then((t) => {
-      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
-      if (!k.endsWith('Nor')) t.colorSpace = THREE.SRGBColorSpace;
-      return [k, t];
-    })),
-  ]).then(([people, props, ...pics]) => ({ people, props, pics: Object.fromEntries(pics) })).catch((e) => { files = null; throw e; });
-  return files;
+let models = null;
+const fetchModels = () => {
+  models = models || Promise.all([new GLTFLoader().loadAsync(peopleFile), new GLTFLoader().loadAsync(propsFile)]).catch((e) => { models = null; throw e; });
+  return models;
 };
+// Pictures are unpacked away from the page and arrive the right way up, so that handing one to the graphics chip takes no time.
+// Safari before 17 cannot turn them over on the way.
+const AS_IS = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+const plainWay = typeof createImageBitmap !== 'function' || (/^((?!chrome|android).)*safari/i.test(navigator.userAgent) && Number(navigator.userAgent.match(/Version\/(\d+)/)?.[1]) < 17);
+const picture = async (name, url) => {
+  let t;
+  if (plainWay) t = await new THREE.TextureLoader().loadAsync(url);
+  else {
+    const got = await fetch(url);
+    if (!got.ok) throw new Error(`${got.status} ${url}`);
+    t = new THREE.Texture(await createImageBitmap(await got.blob(), AS_IS));
+    t.flipY = false; t.needsUpdate = true;
+  }
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  if (!name.endsWith('Nor')) t.colorSpace = THREE.SRGBColorSpace;
+  return [name, t];
+};
+/** Small chips do without the relief of a surface, so they need not fetch it. */
+const fetchPictures = async (rich) => Object.fromEntries(await Promise.all(Object.entries(PICTURES).filter(([k]) => rich || !k.endsWith('Nor')).map(([k, url]) => picture(k, url))));
 
 export const mix = (a, b, k) => a + (b - a) * k;
 export const smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
-export async function loadKit(renderer, scene, rich) {
-  const { people, props, pics } = await fetchFiles();
+export async function loadKit(renderer, scene, rich, ready) {
+  const [[people, props], pics] = await Promise.all([fetchModels(), fetchPictures(rich)]);
   // Shared by every shader: the wind, where the player stands, and a hole to see the player through.
   const wind = { value: 0 }, me = { value: new THREE.Vector4(-9, -9, 0, 0) }, see = { value: new THREE.Vector4(0, 0, 1, 0) };
 
@@ -154,15 +167,22 @@ export async function loadKit(renderer, scene, rich) {
     paper: new Surface(fitting({ color: '#4c5a5c', roughness: 0.9 })), lit: glow('#ffcf8a', 2.6), cool: glow('#c9fff2', 2.2),
   };
 
+  await breath();
+
   // ---------------------------------------------------------------- props, by name
   const shapes = {};
   props.scene.updateMatrixWorld(true);
-  props.scene.traverse((o) => {
-    if (!o.geometry) return;
+  const parts = [];
+  props.scene.traverse((o) => { if (o.geometry) parts.push(o); });
+  let since = performance.now();
+  for (const o of parts) {
+    if (performance.now() - since > 6) { await breath(); since = performance.now(); }
     let top = o; while (top.parent && top.parent !== props.scene) top = top.parent;
     const name = top.name.replace(/[-_ ]/g, ''), geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
     (shapes[name] = shapes[name] || []).push({ geo, mat: o.material?.name || '', points: !!o.isPoints });
-  });
+  }
+
+  await breath();
 
   // ---------------------------------------------------------------- built shapes
   const bent = (w, h, lean, rows) => { // one blade, tapering and leaning over
@@ -229,7 +249,9 @@ export async function loadKit(renderer, scene, rich) {
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
   };
-  const boulders = [1, 2, 3, 4].map(boulder);
+  await breath();
+  const boulders = [];
+  for (const n of [1, 2, 3, 4]) { boulders.push(boulder(n)); await breath(); }
   const trunk = (() => { // a cedar with its roots spread
     const rows = [[0.62, 0], [0.42, 0.12], [0.31, 0.34], [0.26, 0.8], [0.235, 2], [0.2, 4.2], [0.15, 7]], g = new THREE.LatheGeometry(rows.map(([x, y]) => new THREE.Vector2(x, y)), 14), q = g.attributes.position;
     for (let k = 0; k < q.count; k += 1) { const y = q.getY(k), a = Math.atan2(q.getZ(k), q.getX(k)), f = 1 + 0.34 * Math.max(0, Math.cos(a * 5 + 0.6)) * smooth(0.5, 0, y) + 0.05 * Math.cos(a * 7 + y); q.setX(k, q.getX(k) * f); q.setZ(k, q.getZ(k) * f); }
@@ -247,6 +269,7 @@ export async function loadKit(renderer, scene, rich) {
     return geo.applyMatrix4(new THREE.Matrix4().compose(from.clone().add(to).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), new THREE.Vector3(1, d.length(), 1)));
   };
   const slab = (points) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3)); g.computeVertexNormals(); return g; };
+  await breath();
   /** One metre of tiled roof along x: two slopes, their rounded cover tiles with end discs, and the ridge. */
   const gable = (() => {
     const parts = [];
@@ -257,6 +280,7 @@ export async function loadKit(renderer, scene, rich) {
     parts.push(plainGeo(along(new THREE.CylinderGeometry(0.085, 0.085, 1, 8), [-0.505, RISE + 0.03, 0], [0.505, RISE + 0.03, 0])));
     return mergeGeometries(parts);
   })();
+  await breath();
   /** The hipped cap for corners, ends and crossings. */
   const hip = (() => {
     const c = [[-EAVE, 0, EAVE], [EAVE, 0, EAVE], [EAVE, 0, -EAVE], [-EAVE, 0, -EAVE]], parts = [], top = [0, RISE + 0.02, 0];
@@ -273,9 +297,8 @@ export async function loadKit(renderer, scene, rich) {
   // Night sky with a moon in it, for the sheen on stone, tile and water.
   const dome = new THREE.Scene();
   dome.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main() { d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 d; void main() { vec3 n = normalize(d); vec3 c = mix(vec3(.05, .11, .14), vec3(.012, .03, .055), smoothstep(-.1, .7, n.y)); c += vec3(.12, .26, .32) * pow(1. - abs(n.y), 5.); c += vec3(6., 7.4, 8.) * smoothstep(.985, .995, dot(n, normalize(vec3(-.45, .85, -.55)))); gl_FragColor = vec4(c, 1.); }' })));
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(dome, 0.02).texture;
-  pmrem.dispose();
+  await breath();
+  scene.environment = await ready.reflections(dome, 0.02);
 
   /** Light lying on the ground, already cut to shape by the mesh it is on. It brightens what is there instead of fogging over it. */
   const floorLight = (tint, reach, edge = 0) => new THREE.ShaderMaterial({
@@ -339,5 +362,8 @@ export async function loadKit(renderer, scene, rich) {
     return { g, paper, shine };
   };
 
-  return { Surface, fitting, mats, shapes, pics, wind, me, see, skin, swaying, halo, glow, spot, floorLight, person, handLamp, geo: { bent, leaf, flower, cane, gable, hip, fern, pad, koi, boulders, trunk, log, cap, slab: step, pole, EAVE, RISE }, dispose: () => { Object.values(mats).concat(Object.values(looks)).forEach((m) => m.dispose()); scene.environment?.dispose(); spot.dispose(); Object.values(pics).forEach((t) => t.dispose()); } };
+  // What every night uses, and so what stays when one of them is cleared away.
+  const shared = new Set(), gather = (v) => { if (v?.isBufferGeometry) shared.add(v); else if (Array.isArray(v) || v?.constructor === Object) Object.values(v).forEach(gather); };
+  gather(shapes); gather([bent, leaf, flower, cane, gable, hip, fern, pad, koi, boulders, trunk, log, cap, step, pole]);
+  return { Surface, fitting, mats, shapes, shared, pics, wind, me, see, skin, swaying, halo, glow, spot, floorLight, person, handLamp, geo: { bent, leaf, flower, cane, gable, hip, fern, pad, koi, boulders, trunk, log, cap, slab: step, pole, EAVE, RISE }, dispose: () => { Object.values(mats).concat(Object.values(looks)).forEach((m) => m.dispose()); scene.environment?.dispose(); spot.dispose(); Object.values(pics).forEach((t) => { t.dispose(); t.image?.close?.(); }); } };
 }

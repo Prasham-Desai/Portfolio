@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Emblem from './Emblem';
+import More, { MORE } from './More';
 import { ArrowIcon, GearIcon, SoundIcon, TabIcon } from './Icons';
 import Socials from './Socials';
 import { Key } from './Prompts';
@@ -13,13 +14,19 @@ import { goTo } from '../lib/transition';
 import { scrollToId } from '../lib/scroll';
 import { settings, setOption } from '../lib/settings';
 
+// Either side of the moon in the dock. Everything else is under More.
+const LEFT = [TABS[0], TABS[3]], RIGHT = [TABS[4]];
+const DockLink = ({ tab, at }) => <Link to={tab.path} aria-current={tab.path === at ? 'page' : undefined}><TabIcon name={tab.icon} />{tab.label}</Link>;
+
 /** Tabs along the top on computers; the current name and a dock on phones. */
 const Bar = ({ onOptions }) => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { fx, music } = settings.useValue();
   const last = useRef({ fx: 0.7, music: 0.45 });
-  const marker = useRef(null), list = useRef(null);
+  const marker = useRef(null), list = useRef(null), dock = useRef(null), light = useRef(null);
+  const [more, setMore] = useState(false);
+  const shut = useCallback(() => setMore(false), []);
   const [active, setActive] = useState('');
   const title = pathname === '/';
   const game = pathname.startsWith('/project/') ? pathname.split('/')[2] : null;
@@ -35,19 +42,28 @@ const Bar = ({ onOptions }) => {
     } else goTo(TABS[(Math.max(tab, d > 0 ? -1 : 0) + d + TABS.length) % TABS.length].path, navigate);
   }), [tab, navigate, chapters, active]);
 
-  // The marker slides to the current tab.
+  useEffect(shut, [pathname, shut]);
+
+  // The markers slide to the current tab, in the bar and in the dock.
   useEffect(() => {
     const place = () => {
-      const on = list.current?.querySelector('[aria-current]');
-      if (!marker.current) return;
-      marker.current.style.opacity = on ? 1 : 0;
-      if (on) { marker.current.style.width = `${on.offsetWidth}px`; marker.current.style.transform = `translateX(${on.offsetLeft}px)`; }
+      // Both are measured before either is moved, so the page is laid out once.
+      [[marker.current, list.current?.querySelector('[aria-current]')],
+        [light.current, dock.current?.querySelector('[aria-expanded="true"]') || dock.current?.querySelector('[aria-current]')]]
+        .map(([mark, on]) => [mark, on, on?.offsetWidth, on?.offsetLeft])
+        .forEach(([mark, on, width, left]) => {
+          if (!mark) return;
+          mark.style.opacity = on ? 1 : 0;
+          if (on) { mark.style.width = `${width}px`; mark.style.transform = `translateX(${left}px)`; }
+        });
     };
     place();
-    document.fonts?.ready.then(place);
+    // The buttons change size a little as one of them becomes the current one, and with the window and the typeface.
+    const sizes = new ResizeObserver(place);
+    [...(list.current?.querySelectorAll('a, button') || []), ...(dock.current?.querySelectorAll('a, button') || [])].forEach((el) => sizes.observe(el));
     window.addEventListener('resize', place);
-    return () => window.removeEventListener('resize', place);
-  }, [pathname, active]);
+    return () => { sizes.disconnect(); window.removeEventListener('resize', place); };
+  }, [pathname, active, more]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -96,11 +112,16 @@ const Bar = ({ onOptions }) => {
         </div>
       </header>
       {!title && (
-        <nav className="dock" aria-label="Quick menu" data-sfx="tab">
-          {[TABS[0], TABS[1]].map((t) => <Link key={t.path} to={t.path} aria-current={t.path === pathname ? 'page' : undefined}><TabIcon name={t.icon} />{t.label}</Link>)}
-          <Link to="/" className="dock-home" data-sfx="back"><span><Emblem /></span>Menu</Link>
-          {[TABS[2], TABS[5]].map((t) => <Link key={t.path} to={t.path} aria-current={t.path === pathname ? 'page' : undefined}><TabIcon name={t.icon} />{t.label}</Link>)}
-        </nav>
+        <>
+          <More open={more} at={pathname} muted={muted} onMute={mute} onOptions={onOptions} onClose={shut} />
+          <nav ref={dock} className="dock" aria-label="Quick menu" data-sfx="tab">
+            <i ref={light} className="dock-light" aria-hidden="true" />
+            {LEFT.map((t) => <DockLink key={t.path} tab={t} at={game || pathname === '/projects' ? '/games' : pathname} />)}
+            <Link to="/" className="dock-home" data-sfx="back"><span><Emblem /></span>Menu</Link>
+            {RIGHT.map((t) => <DockLink key={t.path} tab={t} at={pathname} />)}
+            <button type="button" aria-expanded={more} aria-controls="more" aria-current={MORE.some((t) => t.path === pathname) ? 'true' : undefined} onClick={() => setMore((x) => !x)}><TabIcon name="more" />More</button>
+          </nav>
+        </>
       )}
     </>
   );

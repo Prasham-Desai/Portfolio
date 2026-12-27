@@ -23,12 +23,21 @@ const Card = () => {
   const body = useRef(null), turn = useRef(null);
   useEffect(() => {
     const el = body.current, still = calm();
-    let angle = 0, speed = 0, rest = 0, lean = 0, tip = 0, wx = 0, wy = 0, from = null, moved = 0, raf = 0, last = 0, dead = false;
+    let light = null, shown = 0, lit = 0, angle = 0, speed = 0, rest = 0, lean = 0, tip = 0, wx = 0, wy = 0, from = null, moved = 0, raf = 0, last = 0, dead = false;
     const paint = () => {
       const a = angle + lean, face = Math.cos((a * Math.PI) / 180);
       el.style.transform = `rotateX(${tip.toFixed(2)}deg) rotateY(${a.toFixed(2)}deg)`;
-      el.style.setProperty('--glare', `${50 + Math.sin((a * Math.PI) / 180) * 120}%`);
       el.classList.toggle('is-back', face < 0);
+    };
+    // Light crosses the face once, corner to corner, and is gone.
+    const shine = (wait) => {
+      if (still) return;
+      const face = el.children[Math.abs(Math.round(shown / 180)) % 2];
+      light?.cancel();
+      light = face?.animate?.([
+        { opacity: 0, backgroundPosition: '100% 100%' }, { opacity: 1, backgroundPosition: '78% 78%', offset: 0.2 },
+        { opacity: 1, backgroundPosition: '22% 22%', offset: 0.8 }, { opacity: 0, backgroundPosition: '0% 0%' },
+      ], { duration: 1150, delay: wait, easing: 'cubic-bezier(.45, .05, .4, 1)', pseudoElement: '::after' });
     };
     const loop = (now) => {
       raf = 0;
@@ -39,6 +48,8 @@ const Card = () => {
       const k = 1 - Math.exp(-dt * 4);
       lean += ((from ? 0 : wx * 13) - lean) * k; tip += ((from ? 0 : wy * -8) - tip) * k;
       paint();
+      // Turned to its other side, and nearly there: that side gets its light.
+      if (!from && rest !== shown && Math.abs(rest - angle) < 34) { shown = rest; const side = Math.abs(Math.round(rest / 180)) % 2; if (side !== lit) { lit = side; shine(0); } }
       raf = requestAnimationFrame(loop);
     };
     const flip = () => { rest += 180; play('tab'); if (still) { angle = rest; paint(); } };
@@ -61,9 +72,10 @@ const Card = () => {
     window.addEventListener('pointermove', look, { passive: true });
     window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
     paint();
+    shine(850);
     if (!still) raf = requestAnimationFrame(loop);
     return () => {
-      dead = true; cancelAnimationFrame(raf);
+      dead = true; cancelAnimationFrame(raf); light?.cancel();
       el.removeEventListener('pointerdown', grab); window.removeEventListener('pointermove', look); window.removeEventListener('pointerup', drop); window.removeEventListener('pointercancel', drop);
     };
   }, []);

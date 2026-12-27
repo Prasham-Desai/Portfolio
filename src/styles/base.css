@@ -39,7 +39,7 @@ html {
   scrollbar-width: thin;
 }
 html.is-locked { overflow: hidden; }
-body { margin: 0; min-height: 100dvh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-height: 100svh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; border: 0; }
 ul, ol { list-style: none; }
 img, canvas, video, svg { display: block; max-width: 100%; }
@@ -136,15 +136,19 @@ main:focus-visible, section:focus-visible { outline: none; }
 .round-word { --cut: .72rem; display: inline-flex; align-items: center; gap: .5rem; width: auto; padding: 0 1rem .1rem; font-weight: 700; font-size: 1.04rem; line-height: 1; color: var(--moon); }
 .is-back .icon { transform: scaleX(-1); }
 
-/* A row of choices: plain words, and a cut stone on a line under the one that is chosen. */
-.seg { display: inline-flex; gap: .2rem; }
-.seg button { position: relative; min-height: 2.7rem; padding: .1em 1em .3em; font-weight: 700; font-size: 1.04em; line-height: 1; color: var(--ash); white-space: nowrap; transition: color .2s; }
-.seg button::before, .seg button::after { content: ''; position: absolute; left: 50%; bottom: .25rem; pointer-events: none; opacity: 0; transition: transform .45s var(--ease), opacity .25s; }
-.seg button::before { left: .4em; right: .4em; bottom: calc(.25rem + 3px); height: 1px; background: linear-gradient(90deg, transparent, var(--tint, var(--jade)) 22% 78%, transparent); transform: scaleX(.2); }
-.seg button::after { width: 7px; height: 7px; margin-left: -3.5px; background: #f0e2bf; box-shadow: 0 0 0 2px var(--ink), 0 0 0 3px var(--tint, var(--gilt)); transform: rotate(45deg) scale(0); }
+/* A row of choices sunk in a tray. The chosen one is a lit stone, held at the tray's lower edge by a point of brass. */
+.seg { display: inline-flex; gap: 0; padding: 3px; background: rgba(2, 8, 12, .62); box-shadow: inset 0 0 0 1px rgba(146, 196, 200, .24), inset 0 4px 12px rgba(0, 0, 0, .35); }
+.seg button { --cut: .6rem; position: relative; isolation: isolate; min-height: 2.6rem; padding: .1em 1.15em .22em; font-weight: 700; font-size: 1.04em; line-height: 1; color: #b3c3c6; white-space: nowrap; transition: color .25s; }
+.seg button::before, .seg button::after { content: ''; position: absolute; pointer-events: none; opacity: 0; transition: transform .45s var(--ease), opacity .25s; }
+.seg button::before { z-index: -1; inset: 0; clip-path: polygon(0 50%, var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%); transform: scaleX(.6); background:
+  linear-gradient(90deg, transparent 6%, #f3e2b4 30% 70%, transparent 94%) 0 0 / 100% 1.5px no-repeat,
+  linear-gradient(90deg, transparent 6%, #f3e2b4 30% 70%, transparent 94%) 0 100% / 100% 1.5px no-repeat,
+  radial-gradient(ellipse 62% 105% at 50% 112%, color-mix(in srgb, var(--tint, #86d6c5) 78%, transparent), transparent 78%),
+  linear-gradient(180deg, #1d4450, #123039); }
+.seg button::after { left: 50%; bottom: -7px; width: 8px; height: 8px; margin-left: -4px; background: linear-gradient(135deg, #fffaea, #dcc596); box-shadow: 0 0 0 2px #071219, 0 0 0 3px var(--gilt), 0 0 12px 2px rgba(240, 226, 191, .45); transform: rotate(45deg) scale(0); }
 .seg button:hover { color: var(--moon); }
-.seg button:hover::before { opacity: .55; transform: none; }
-.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { color: var(--moon); }
+.seg button:hover::before { opacity: .4; transform: none; }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { color: #fbf8ea; }
 .seg button[aria-pressed="true"]::before, .seg button[aria-selected="true"]::before { opacity: 1; transform: none; }
 .seg button[aria-pressed="true"]::after, .seg button[aria-selected="true"]::after { opacity: 1; transform: rotate(45deg); }
 .seg sup { margin-left: .15em; font-weight: 500; font-size: .86em; line-height: 0; opacity: .8; }

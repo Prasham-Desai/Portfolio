@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { gsap } from 'gsap';
 import { projects } from '../data/projects';
 import { getMedia } from '../data/projectAssets';
 import { themeOf } from '../data/gameThemes';
+import { arrive } from '../lib/arrive';
 import { breakable } from '../lib/text';
 import { calm } from '../lib/settings';
 import Art from '../ui/Art';
@@ -16,10 +16,10 @@ const Archive = () => {
   const root = useRef(null), grid = useRef(null);
   useEnter(root);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (calm()) return undefined;
-    const t = gsap.fromTo(grid.current.children, { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.7, delay: 0.15, stagger: 0.035, ease: 'expo.out', clearProps: 'transform,opacity' });
-    return () => t.revert();
+    const moves = [...grid.current.children].map((el, i) => arrive(el, { y: 36, seconds: 0.7, delay: 0.15 + i * 0.035 }));
+    return () => moves.forEach((m) => m.cancel());
   }, [active.key]);
 
   return (

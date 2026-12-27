@@ -5,6 +5,10 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getProjectById, projects } from '../data/projects';
 import { getMedia } from '../data/projectAssets';
 import { paletteOf, themeOf } from '../data/gameThemes';
+import { above, across } from '../lib/above';
+import { arrive } from '../lib/arrive';
+import { fresh, putAway } from '../lib/leave';
+import { frame } from '../lib/pieces';
 import { breakable } from '../lib/text';
 import { calm, finePointer } from '../lib/settings';
 import { scrollToId } from '../lib/scroll';
@@ -71,27 +75,31 @@ const Case = ({ project: p }) => {
     const front = () => getWorld()?.show({ image: behind.src, blur: wide.length ? 0 : 2.6, gain: 0.74, air: 2 });
     const dim = (i) => getWorld()?.show({ image: wide.length ? wide[(i + 2) % wide.length].src : media.key.src, blur: 2.6, gain: 0.5, air: 1 });
     front();
-    const still = calm();
+    const still = calm(), el = root.current, watch = [];
+    let gone = false;
+    fresh(el);
     const ctx = gsap.context((self) => {
-      self.selector('.case-body > section').forEach((el, i) => {
-        ScrollTrigger.create({ trigger: el, start: 'top 60%', end: 'bottom 60%', onEnter: () => dim(i), onEnterBack: () => dim(i), onLeaveBack: i ? undefined : front });
-      });
-      const mark = (el, start = 'top 72%') => (still ? el.classList.add('is-done') : ScrollTrigger.create({ trigger: el, start, once: true, onEnter: () => el.classList.add('is-done') }));
-      self.selector('.case-body section > .h2, .trial').forEach((el) => mark(el));
-      const steps = self.selector('.quest li');
-      if (still) { steps.forEach((el) => el.classList.add('is-done')); return; }
-      gsap.fromTo('.quest', { '--way': 0 }, { '--way': 1, ease: 'none', scrollTrigger: { trigger: '.quest', start: 'top 74%', end: 'top 30%', scrub: 0.5, onUpdate: ({ progress }) => steps.forEach((el, i) => el.classList.toggle('is-done', progress > (i / steps.length) * 0.96)) } });
-      gsap.fromTo('.learned-quote span', { color: '#8ba1a9' }, { color: '#f1f4ea', stagger: 0.1, duration: 0.3, ease: 'none', scrollTrigger: { trigger: '.learned-quote', start: 'top 80%', end: 'bottom 48%', scrub: 0.4 } });
-      gsap.fromTo('.next img', { yPercent: -7 }, { yPercent: 7, ease: 'none', scrollTrigger: { trigger: '.next', start: 'top bottom', end: 'bottom top', scrub: true } });
-      gsap.to('.case-top .wrap', { yPercent: -7, opacity: 0.25, ease: 'none', scrollTrigger: { trigger: '.case-top', start: 'bottom 72%', end: 'bottom 12%', scrub: true } });
-      self.selector('[data-rise]').forEach((el) => {
-        gsap.from(el, { opacity: 0, y: 34, duration: 0.8, delay: (Number(el.dataset.rise) || 0) * 0.09, ease: 'expo.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
-      });
+      watch.push(across(self.selector('.case-body > section'), 0.6, (i) => (i < 0 ? front() : dim(i))));
+      const done = (x) => x.classList.add('is-done'), marks = self.selector('.case-body section > .h2, .trial'), steps = self.selector('.quest li');
+      if (still) { [...marks, ...steps].forEach(done); return; }
+      watch.push(above(marks, 0.72, done));
+      // These follow the scroll bar and lie below the first view, so each is set up in a frame of its own while the page arrives.
+      const follow = [
+        () => gsap.fromTo('.quest', { '--way': 0 }, { '--way': 1, ease: 'none', scrollTrigger: { trigger: '.quest', start: 'top 74%', end: 'top 30%', scrub: 0.5, onUpdate: ({ progress }) => steps.forEach((x, i) => x.classList.toggle('is-done', progress > (i / steps.length) * 0.96)) } }),
+        () => gsap.fromTo('.learned-quote span', { color: '#8ba1a9' }, { color: '#f1f4ea', stagger: 0.1, duration: 0.3, ease: 'none', scrollTrigger: { trigger: '.learned-quote', start: 'top 80%', end: 'bottom 48%', scrub: 0.4 } }),
+        () => gsap.fromTo('.next img', { yPercent: -7 }, { yPercent: 7, ease: 'none', scrollTrigger: { trigger: '.next', start: 'top bottom', end: 'bottom top', scrub: true } }),
+        () => gsap.to('.case-top .wrap', { yPercent: -7, opacity: 0.25, ease: 'none', scrollTrigger: { trigger: '.case-top', start: 'bottom 72%', end: 'bottom 12%', scrub: true } }),
+      ];
+      (async () => { for (const make of follow) { await frame(); if (gone) return; self.add(make); } })();
+      const rises = self.selector('[data-rise]');
+      const wait = (x, on) => { x.style.opacity = on ? 0 : ''; x.style.translate = on ? '0 34px' : ''; };
+      rises.forEach((x) => wait(x, true));
+      watch.push(above(rises, 0.88, (x) => { wait(x, false); arrive(x, { y: 34, delay: (Number(x.dataset.rise) || 0) * 0.09 }); }, 34), () => rises.forEach((x) => wait(x, false)));
     }, root);
     const refresh = () => ScrollTrigger.refresh();
     const t = setTimeout(refresh, 600);
     window.addEventListener('load', refresh);
-    return () => { clearTimeout(t); window.removeEventListener('load', refresh); ctx.revert(); };
+    return () => { gone = true; clearTimeout(t); window.removeEventListener('load', refresh); watch.forEach((stop) => stop()); putAway(el, () => ctx.kill(), () => ctx.revert()); };
     // the page is keyed by project, so this runs once per game
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

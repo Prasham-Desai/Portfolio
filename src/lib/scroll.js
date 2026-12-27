@@ -6,11 +6,12 @@ let lenis = null;
 
 /** Smooth wheel scrolling on desktop only; touch and reduced motion keep native scrolling. */
 export function startSmoothScroll() {
+  // After a frame that took too long, animations carry on from where they were instead of leaping ahead.
+  gsap.ticker.lagSmoothing(120, 33);
   if (calm() || !finePointer()) return () => {};
   lenis = new Lenis({ lerp: 0.12 });
   const tick = (time) => lenis && lenis.raf(time * 1000);
   gsap.ticker.add(tick);
-  gsap.ticker.lagSmoothing(0);
   return () => { gsap.ticker.remove(tick); lenis.destroy(); lenis = null; };
 }
 

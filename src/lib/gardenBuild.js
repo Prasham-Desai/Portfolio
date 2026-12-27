@@ -14,7 +14,7 @@ export const isTall = (c) => c === '#' || c === 'B' || c === 'T';
 const WARM = '#ffb765', COOL = '#a5f0e4';
 
 /** Tint laid over the gravel: raked lines, moss, fallen petals, and the dark at the foot of every wall. */
-const paintGround = (map, W, H, way, rnd) => {
+const paintGround = function* (map, W, H, way, rnd) {
   const S = 44, c = document.createElement('canvas');
   c.width = W * S; c.height = H * S;
   const x = c.getContext('2d');
@@ -22,44 +22,55 @@ const paintGround = (map, W, H, way, rnd) => {
   const all = (test, fn) => map.forEach((r, j) => [...r].forEach((k, i) => { if (test(k)) fn(i, j, k); }));
   x.lineWidth = 1.5;
   for (let i = 0; i < H * S; i += 5) { x.strokeStyle = i % 10 ? 'rgba(20,34,42,.13)' : 'rgba(210,228,230,.07)'; x.beginPath(); for (let q = 0; q <= W * S; q += 16) { const v = i + Math.sin(q * 0.006 + i * 0.002) * 9; if (q) x.lineTo(q, v); else x.moveTo(q, v); } x.stroke(); }
+  yield;
   all((k) => 'oLT'.includes(k), (i, j) => { // rings raked round every stone
     const cx = (i + 0.5) * S, cy = (j + 0.5) * S, g = x.createRadialGradient(cx, cy, S * 0.9, cx, cy, S * 1.3);
     g.addColorStop(0, '#7f8d92'); g.addColorStop(1, 'rgba(127,141,146,0)'); x.fillStyle = g; x.fillRect(cx - S * 1.3, cy - S * 1.3, S * 2.6, S * 2.6);
     for (let q = 0; q < 14; q += 1) { x.strokeStyle = q % 2 ? 'rgba(210,228,230,.15)' : 'rgba(20,34,42,.3)'; x.beginPath(); x.arc(cx, cy, S * 0.4 + q * 3.6, 0, 7); x.stroke(); }
   });
   const moss = (i, j, tone, n, r) => { for (let q = 0; q < n; q += 1) { const mx = (i + 0.5 + (rnd() - 0.5) * 1.3) * S, my = (j + 0.5 + (rnd() - 0.5) * 1.3) * S, mr = S * r * (0.5 + rnd() * 1.1), g = x.createRadialGradient(mx, my, 0, mx, my, mr); g.addColorStop(0, tone); g.addColorStop(0.5, tone); g.addColorStop(1, `${tone}00`); x.globalAlpha = 0.18 + rnd() * 0.3; x.fillStyle = g; x.fillRect(mx - mr, my - mr, mr * 2, mr * 2); } x.globalAlpha = 1; };
+  yield;
   all((k) => k === ',', (i, j) => moss(i, j, '#2c5c4c', 16, 0.34));
+  yield;
   all((k) => 'BT#'.includes(k), (i, j) => moss(i, j, '#29483c', 8, 0.34));
+  yield;
   all((k) => k === '~', (i, j) => moss(i, j, '#17303a', 12, 0.42));
+  yield;
   all((k) => k === '.', (i, j) => { if (rnd() < 0.14) moss(i, j, '#3f6656', 7, 0.18); });
   way.forEach(([i, j]) => { const g = x.createRadialGradient((i + 0.5) * S, (j + 0.5) * S, 0, (i + 0.5) * S, (j + 0.5) * S, S * 0.75); g.addColorStop(0, 'rgba(40,58,62,.55)'); g.addColorStop(1, 'rgba(40,58,62,0)'); x.fillStyle = g; x.fillRect((i - 0.5) * S, (j - 0.5) * S, S * 2, S * 2); });
+  yield;
   // Contact shadow: soft dark round everything that stands on the ground.
   x.save(); x.shadowColor = 'rgba(4,10,16,.95)'; x.shadowBlur = S * 0.42; x.fillStyle = '#1a262c';
   all((k) => k === '#', (i, j) => x.fillRect(i * S, j * S, S, S));
   x.shadowBlur = S * 0.3; all((k) => 'oLTB'.includes(k), (i, j) => { x.beginPath(); x.arc((i + 0.5) * S, (j + 0.5) * S, S * 0.3, 0, 7); x.fill(); });
   x.restore();
+  yield;
   all((k) => k === 'T', (i, j) => { for (let q = 0; q < 240; q += 1) { const a = rnd() * 7, d = Math.sqrt(rnd()) * S * 2.1; x.fillStyle = ['#e4d3ea', '#bda9cc', '#fbf2fb'][q % 3]; x.globalAlpha = 0.85 * (1 - d / (S * 2.5)); x.beginPath(); x.ellipse((i + 0.5) * S + Math.cos(a) * d, (j + 0.5) * S + Math.sin(a) * d, 2.1, 1.2, a, 0, 7); x.fill(); } x.globalAlpha = 1; });
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 };
 
-export function buildNight(kit, n, rich) {
+/** Lays out a night. It is a generator, so that it can be done in pieces: all of it takes a slower computer a good third of a second. */
+export function* buildNight(kit, n, rich) {
   const { mats, shapes, geo, halo, pics } = kit;
   const { map, par } = GARDENS[n], W = map[0].length, H = map.length, rnd = seeded(9 + n * 101);
   const root = new THREE.Group(), at = (x, y) => map[y]?.[x] ?? '#', solid = new Set();
   map.forEach((r, y) => [...r].forEach((c, x) => { if (isWall(c)) solid.add(y * W + x); }));
   const cells = (test) => { const out = []; map.forEach((r, y) => [...r].forEach((c, x) => { if (test(c)) out.push([x, y]); })); return out; };
   const owned = [];
-  const many = (g, mat, list, place, { shadow = true, tint = null } = {}) => {
+  const many = function* (g, mat, list, place, { shadow = true, tint = null } = {}) {
     if (!list.length) return null;
     const m = new THREE.InstancedMesh(g, mat, list.length), o = new THREE.Object3D(), hue = new THREE.Color(), hue2 = new THREE.Color();
-    list.forEach((q, i) => {
+    for (let i = 0; i < list.length; i += 1) {
+      const q = list[i];
+      if (i % 300 === 299) yield;
       o.position.set(0, 0, 0); o.rotation.set(0, 0, 0, 'XYZ'); o.scale.set(1, 1, 1); place(o, q, i); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
       if (tint) m.setColorAt(i, hue.set(tint[0]).lerp(hue2.set(tint[1]), rnd()));
-    });
+    }
     m.castShadow = shadow; m.receiveShadow = true; m.computeBoundingSphere();
     root.add(m); owned.push(m);
+    yield;
     return m;
   };
   const several = (list, count) => list.flatMap((c) => Array.from({ length: count }, () => c));
@@ -72,7 +83,7 @@ export function buildNight(kit, n, rich) {
   const flat = new THREE.PlaneGeometry(W, H), uv = flat.attributes.uv;
   flat.setAttribute('paintUv', uv.clone());
   for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) * W * 0.36, uv.getY(i) * H * 0.36);
-  const paint = paintGround(map, W, H, straight, rnd);
+  const paint = yield* paintGround(map, W, H, straight, rnd);
   const soil = new kit.Surface(kit.fitting({ map: pics.gravel, normalMap: pics.gravelNor, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.95, envMapIntensity: 0.7 }));
   soil.onBeforeCompile = (s) => {
     s.uniforms.uPaint = { value: paint };
@@ -86,17 +97,17 @@ export function buildNight(kit, n, rich) {
 
   // Stepping stones lead from the way in to the way out.
   const steps = straight.filter(([x, y]) => at(x, y) !== '=').flatMap(([x, y], i, l) => { const [nx, ny] = l[i + 1] || [x, y]; return [[x + 0.5, y + 0.5], ...(i % 2 && l[i + 1] && Math.abs(nx - x) + Math.abs(ny - y) > 1 ? [[(x + nx + 1) / 2, (y + ny + 1) / 2]] : [])]; });
-  many(geo.slab, mats.slab, steps, (o, [x, y]) => { o.position.set(x + (rnd() - 0.5) * 0.16, 0.01, y + (rnd() - 0.5) * 0.16); o.rotation.y = rnd() * 6; o.scale.set(0.9 + rnd() * 0.3, 1, 0.8 + rnd() * 0.3); });
+  yield* many(geo.slab, mats.slab, steps, (o, [x, y]) => { o.position.set(x + (rnd() - 0.5) * 0.16, 0.01, y + (rnd() - 0.5) * 0.16); o.rotation.y = rnd() * 6; o.scale.set(0.9 + rnd() * 0.3, 1, 0.8 + rnd() * 0.3); });
 
   // ---------------------------------------------------------------- walls
   const gateway = (x, y) => y === 0 && Math.abs(x - ex) < 2;
   const walls = cells((c) => c === '#').filter(([x, y]) => !gateway(x, y)), is = (x, y) => x >= 0 && y >= 0 && x < W && y < H && at(x, y) === '#' && !gateway(x, y);
-  many(new THREE.BoxGeometry(0.94, 0.9, 0.94), mats.plaster, walls, (o, [x, y]) => { const e = is(x + 1, y), w = is(x - 1, y), a = is(x, y - 1), s = is(x, y + 1); o.position.set(x + 0.5 + (e - w) * 0.015, 0.45, y + 0.5 + (s - a) * 0.015); o.scale.set(1 + (e + w) * 0.032, 1, 1 + (a + s) * 0.032); });
-  many(new THREE.BoxGeometry(1.0, 0.27, 1.0), mats.stone, walls, (o, [x, y]) => o.position.set(x + 0.5, 0.135, y + 0.5));
-  many(new THREE.BoxGeometry(1.0, 0.075, 1.0), mats.wood, walls, (o, [x, y]) => o.position.set(x + 0.5, 0.82, y + 0.5));
+  yield* many(new THREE.BoxGeometry(0.94, 0.9, 0.94), mats.plaster, walls, (o, [x, y]) => { const e = is(x + 1, y), w = is(x - 1, y), a = is(x, y - 1), s = is(x, y + 1); o.position.set(x + 0.5 + (e - w) * 0.015, 0.45, y + 0.5 + (s - a) * 0.015); o.scale.set(1 + (e + w) * 0.032, 1, 1 + (a + s) * 0.032); });
+  yield* many(new THREE.BoxGeometry(1.0, 0.27, 1.0), mats.stone, walls, (o, [x, y]) => o.position.set(x + 0.5, 0.135, y + 0.5));
+  yield* many(new THREE.BoxGeometry(1.0, 0.075, 1.0), mats.wood, walls, (o, [x, y]) => o.position.set(x + 0.5, 0.82, y + 0.5));
   // Timber posts stand at every second bay, let into the plaster.
-  many(new THREE.BoxGeometry(0.1, 0.58, 0.985), mats.wood, walls.filter(([x, y]) => (x + y) % 2 && (is(x + 1, y) || is(x - 1, y))), (o, [x, y]) => o.position.set(x + 0.5, 0.53, y + 0.5));
-  many(new THREE.BoxGeometry(0.985, 0.58, 0.1), mats.wood, walls.filter(([x, y]) => (x + y) % 2 && (is(x, y + 1) || is(x, y - 1))), (o, [x, y]) => o.position.set(x + 0.5, 0.53, y + 0.5));
+  yield* many(new THREE.BoxGeometry(0.1, 0.58, 0.985), mats.wood, walls.filter(([x, y]) => (x + y) % 2 && (is(x + 1, y) || is(x - 1, y))), (o, [x, y]) => o.position.set(x + 0.5, 0.53, y + 0.5));
+  yield* many(new THREE.BoxGeometry(0.985, 0.58, 0.1), mats.wood, walls.filter(([x, y]) => (x + y) % 2 && (is(x, y + 1) || is(x, y - 1))), (o, [x, y]) => o.position.set(x + 0.5, 0.53, y + 0.5));
   const ridge = [], caps = [];
   walls.forEach(([x, y]) => {
     const e = is(x + 1, y), w = is(x - 1, y), a = is(x, y - 1), s = is(x, y + 1);
@@ -104,11 +115,11 @@ export function buildNight(kit, n, rich) {
     if (s) ridge.push([x + 0.5, y + 1, 1]);
     if (!((e && w && !a && !s) || (a && s && !e && !w))) caps.push([x, y]);
   });
-  many(geo.gable, mats.roof, ridge, (o, [x, z, side]) => { o.position.set(x, 0.9, z); o.rotation.y = side ? Math.PI / 2 : 0; });
-  many(geo.hip, mats.roof, caps, (o, [x, y]) => o.position.set(x + 0.5, 0.9, y + 0.5));
+  yield* many(geo.gable, mats.roof, ridge, (o, [x, z, side]) => { o.position.set(x, 0.9, z); o.rotation.y = side ? Math.PI / 2 : 0; });
+  yield* many(geo.hip, mats.roof, caps, (o, [x, y]) => o.position.set(x + 0.5, 0.9, y + 0.5));
 
   // ---------------------------------------------------------------- outside the walls
-  const outside = buildOutside({ kit, many, several, shape, W, H, sx, ex, rnd, rich, root, owned }), { land } = outside;
+  const outside = yield* buildOutside({ kit, many, several, shape, W, H, sx, ex, rnd, rich, root, owned }), { land } = outside;
 
   // ---------------------------------------------------------------- planting
   const forest = [];
@@ -118,26 +129,28 @@ export function buildNight(kit, n, rich) {
   }
   const tall = new THREE.CylinderGeometry(0.045, 0.06, 5, 5); tall.translate(0, 2.5, 0);
   const crowns = [], tops = [];
-  many(tall, mats.far, forest, (o, [x, y]) => { const z = land(x, y); o.position.set(x, z, y); o.rotation.set((rnd() - 0.5) * 0.14, 0, (rnd() - 0.5) * 0.14); o.scale.y = 0.6 + rnd() * 0.5; crowns.push([x, o.scale.y * 5, y, o.rotation.x, o.rotation.z, z]); }, { shadow: false });
-  many(geo.leaf(0.045, 0.5), mats.farLeaf, several(crowns, rich ? 20 : 9), (o, [x, y, z, rx, rz, low]) => { const h = y * (0.42 + rnd() * 0.6); o.position.set(x - rz * h, low + h, z + rx * h); o.rotation.set(1.5 + rnd() * 1.1, rnd() * 6.3, 0, 'YXZ'); o.scale.setScalar(0.7 + rnd() * 0.7); }, { shadow: false });
-  many(geo.cane, mats.cane, several(cells((c) => c === 'B'), 9), (o, [x, y]) => { o.position.set(x + 0.13 + rnd() * 0.74, -0.03, y + 0.13 + rnd() * 0.74); o.rotation.set((rnd() - 0.5) * 0.15, rnd() * 6, (rnd() - 0.5) * 0.15); o.scale.set(1, 0.74 + rnd() * 0.36, 1); tops.push([o.position.x, o.scale.y * 2.7, o.position.z, o.rotation.x, o.rotation.z]); }, { tint: ['#7fae8c', '#ffffff'] });
-  many(geo.leaf(0.021, 0.3), mats.leaf, several(tops, rich ? 78 : 30), (o, [x, y, z, rx, rz], i) => { const k = Math.floor(i / 4), h = y * (0.4 + (((k * 0.618) % 1) * 0.6 + rnd() * 0.05)), turn = k * 2.4 + (i % 4) * 0.42, out = 0.05 + (i % 4) * 0.045; o.position.set(x - rz * h + Math.sin(turn) * out, h + out * 0.5, z + rx * h + Math.cos(turn) * out); o.rotation.set(1.7 + rnd() * 0.7, turn + (rnd() - 0.5) * 0.8, 0, 'YXZ'); o.scale.setScalar(0.75 + rnd() * 0.75); }, { tint: ['#22493d', '#86ab90'] });
+  yield* many(tall, mats.far, forest, (o, [x, y]) => { const z = land(x, y); o.position.set(x, z, y); o.rotation.set((rnd() - 0.5) * 0.14, 0, (rnd() - 0.5) * 0.14); o.scale.y = 0.6 + rnd() * 0.5; crowns.push([x, o.scale.y * 5, y, o.rotation.x, o.rotation.z, z]); }, { shadow: false });
+  yield* many(geo.leaf(0.045, 0.5), mats.farLeaf, several(crowns, rich ? 20 : 9), (o, [x, y, z, rx, rz, low]) => { const h = y * (0.42 + rnd() * 0.6); o.position.set(x - rz * h, low + h, z + rx * h); o.rotation.set(1.5 + rnd() * 1.1, rnd() * 6.3, 0, 'YXZ'); o.scale.setScalar(0.7 + rnd() * 0.7); }, { shadow: false });
+  yield* many(geo.cane, mats.cane, several(cells((c) => c === 'B'), 9), (o, [x, y]) => { o.position.set(x + 0.13 + rnd() * 0.74, -0.03, y + 0.13 + rnd() * 0.74); o.rotation.set((rnd() - 0.5) * 0.15, rnd() * 6, (rnd() - 0.5) * 0.15); o.scale.set(1, 0.74 + rnd() * 0.36, 1); tops.push([o.position.x, o.scale.y * 2.7, o.position.z, o.rotation.x, o.rotation.z]); }, { tint: ['#7fae8c', '#ffffff'] });
+  yield* many(geo.leaf(0.021, 0.3), mats.leaf, several(tops, rich ? 78 : 30), (o, [x, y, z, rx, rz], i) => { const k = Math.floor(i / 4), h = y * (0.4 + (((k * 0.618) % 1) * 0.6 + rnd() * 0.05)), turn = k * 2.4 + (i % 4) * 0.42, out = 0.05 + (i % 4) * 0.045; o.position.set(x - rz * h + Math.sin(turn) * out, h + out * 0.5, z + rx * h + Math.cos(turn) * out); o.rotation.set(1.7 + rnd() * 0.7, turn + (rnd() - 0.5) * 0.8, 0, 'YXZ'); o.scale.setScalar(0.75 + rnd() * 0.75); }, { tint: ['#22493d', '#86ab90'] });
 
-  many(geo.bent(0.045, 0.66, 0.24, rich ? 4 : 2), mats.grass, several(cells((c) => c === ','), rich ? 150 : 70), (o, [x, y]) => { o.position.set(x + rnd() * 1.14 - 0.07, 0, y + rnd() * 1.14 - 0.07); o.rotation.set(0, rnd() * 6.3, 0); o.scale.set(0.8 + rnd() * 0.6, 0.55 + rnd() * 0.62, 0.5 + rnd() * 1.1); }, { shadow: rich, tint: ['#23483f', '#7ba890'] });
+  yield* many(geo.bent(0.045, 0.66, 0.24, rich ? 4 : 2), mats.grass, several(cells((c) => c === ','), rich ? 150 : 70), (o, [x, y]) => { o.position.set(x + rnd() * 1.14 - 0.07, 0, y + rnd() * 1.14 - 0.07); o.rotation.set(0, rnd() * 6.3, 0); o.scale.set(0.8 + rnd() * 0.6, 0.55 + rnd() * 0.62, 0.5 + rnd() * 1.1); }, { shadow: rich, tint: ['#23483f', '#7ba890'] });
 
   const trees = cells((c) => c === 'T');
-  shape('tree', { '': mats.bark }).forEach(([g]) => many(g, mats.bark, trees, (o, [x, y]) => { o.position.set(x + 0.5, 0, y + 0.5); o.rotation.y = x * 2.4 + y; o.scale.setScalar(1.12); }));
+  for (const [g] of shape('tree', { '': mats.bark })) yield* many(g, mats.bark, trees, (o, [x, y]) => { o.position.set(x + 0.5, 0, y + 0.5); o.rotation.y = x * 2.4 + y; o.scale.setScalar(1.12); });
   const seats = shapes.bloom[0].geo.attributes.position, spin = new THREE.Vector3();
-  many(geo.flower, mats.petal, several(trees, seats.count * (rich ? 2 : 1)).map((t, i) => [...t, i % seats.count]), (o, [x, y, k]) => { spin.set(seats.getX(k), seats.getY(k), seats.getZ(k)).applyAxisAngle(o.up, x * 2.4 + y).multiplyScalar(1.12); o.position.set(x + 0.5 + spin.x + (rnd() - 0.5) * 0.12, spin.y + (rnd() - 0.5) * 0.12, y + 0.5 + spin.z + (rnd() - 0.5) * 0.12); o.rotation.set((rnd() - 0.5) * 2.4, rnd() * 6, (rnd() - 0.5) * 2.4); o.scale.setScalar(0.85 + rnd() * 0.75); }, { tint: ['#b7a0cf', '#fff4fb'] });
+  yield* many(geo.flower, mats.petal, several(trees, seats.count * (rich ? 2 : 1)).map((t, i) => [...t, i % seats.count]), (o, [x, y, k]) => { spin.set(seats.getX(k), seats.getY(k), seats.getZ(k)).applyAxisAngle(o.up, x * 2.4 + y).multiplyScalar(1.12); o.position.set(x + 0.5 + spin.x + (rnd() - 0.5) * 0.12, spin.y + (rnd() - 0.5) * 0.12, y + 0.5 + spin.z + (rnd() - 0.5) * 0.12); o.rotation.set((rnd() - 0.5) * 2.4, rnd() * 6, (rnd() - 0.5) * 2.4); o.scale.setScalar(0.85 + rnd() * 0.75); }, { tint: ['#b7a0cf', '#fff4fb'] });
 
   // ---------------------------------------------------------------- rocks, water, bridge
   const boulders = cells((c) => c === 'o').flatMap(([x, y]) => [[x + 0.46, y + 0.5, 0.92], [x + 0.8, y + 0.74, 0.42], [x + 0.2, y + 0.8, 0.3]]);
-  kit.geo.boulders.forEach((g, k) => many(g, mats.river, boulders.filter((_, i) => i % 4 === k), (o, [x, y, s]) => { o.position.set(x, 0.1 * s, y); o.rotation.y = x * 7 + y * 3; o.scale.set(s, s * 1.1, s); }, { tint: ['#8b999f', '#e8eeec'] }));
+  for (const [k, g] of kit.geo.boulders.entries()) yield* many(g, mats.river, boulders.filter((_, i) => i % 4 === k), (o, [x, y, s]) => { o.position.set(x, 0.1 * s, y); o.rotation.y = x * 7 + y * 3; o.scale.set(s, s * 1.1, s); }, { tint: ['#8b999f', '#e8eeec'] });
   const deck = cells((c) => c === '=');
-  many(new THREE.BoxGeometry(1.08, 0.06, 0.185), mats.wood, several(deck, 5), (o, [x, y], i) => { o.position.set(x + 0.5 + (rnd() - 0.5) * 0.03, 0.115, y + 0.1 + (i % 5) * 0.2); o.rotation.y = (rnd() - 0.5) * 0.025; });
-  many(new THREE.BoxGeometry(0.09, 0.09, 1.02), mats.wood, several(deck, 2), (o, [x, y], i) => o.position.set(x + (i % 2 ? 0.14 : 0.86), 0.05, y + 0.5));
+  yield* many(new THREE.BoxGeometry(1.08, 0.06, 0.185), mats.wood, several(deck, 5), (o, [x, y], i) => { o.position.set(x + 0.5 + (rnd() - 0.5) * 0.03, 0.115, y + 0.1 + (i % 5) * 0.2); o.rotation.y = (rnd() - 0.5) * 0.025; });
+  yield* many(new THREE.BoxGeometry(0.09, 0.09, 1.02), mats.wood, several(deck, 2), (o, [x, y], i) => o.position.set(x + (i % 2 ? 0.14 : 0.86), 0.05, y + 0.5));
 
-  const pond = buildPond({ kit, many, several, cells, at, W, H, rnd, rich, root, owned });
+  const pond = yield* buildPond({ kit, many, several, cells, at, W, H, rnd, rich, root, owned });
+
+  yield;
 
   // ---------------------------------------------------------------- lanterns
   /** The ground a light can reach, cut by the walls round it. */
@@ -165,6 +178,8 @@ export function buildNight(kit, n, rich) {
     return { x: x + 0.5, y: y + 0.5, high, lamp, glow, shine, ring, mark, lit: false, warm: 0, on: 0 };
   });
 
+  yield;
+
   // ---------------------------------------------------------------- the way in
   const torii = new THREE.Group();
   shape('gate', { wood: mats.woodAo, stone: mats.stoneAo, glow: mats.lit, cord: mats.cord }).forEach(([s, mat]) => { const m = new THREE.Mesh(s, mat); m.castShadow = mat !== mats.lit; m.receiveShadow = true; torii.add(m); });
@@ -173,11 +188,13 @@ export function buildNight(kit, n, rich) {
   const welcome = pool(sx + 0.5, sy + 0.5, 2.6, kit.floorLight(WARM, 2.6)); welcome.material.uniforms.on.value = 0.55;
   root.add(torii);
 
+  yield;
+
   // ---------------------------------------------------------------- the way out
   const gx = ex + 0.5, gz = 0.62, moonGate = new THREE.Group(), R = 0.98, CY = 1.1;
   shape('moongate', { stone: mats.stoneAo, plaster: mats.plasterAo }).forEach(([s, mat]) => { const m = new THREE.Mesh(s, mat); m.castShadow = m.receiveShadow = true; moonGate.add(m); });
   moonGate.position.set(gx, 0, gz); root.add(moonGate);
-  many(geo.gable, mats.roof, [[ex - 0.5], [ex + 0.5], [ex + 1.5]], (o, [x]) => o.position.set(x, 2.46, gz));
+  yield* many(geo.gable, mats.roof, [[ex - 0.5], [ex + 0.5], [ex + 1.5]], (o, [x]) => o.position.set(x, 2.46, gz));
   const veil = new THREE.Mesh(new THREE.CircleGeometry(R + 0.03, 64), new THREE.ShaderMaterial({
     uniforms: { uTime: kit.wind, on: { value: 0 } }, vertexShader: 'varying vec2 p; void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec2 p; uniform float uTime, on;
@@ -212,7 +229,7 @@ export function buildNight(kit, n, rich) {
   root.add(flies); owned.push(flies);
   const mist = Array.from({ length: rich ? 14 : 0 }, (_, i) => { const m = halo('#4d8b98', 7 + rnd() * 6, 0.035); m.position.set(rnd() * W, 0.5 + rnd() * 0.8, i % 3 ? rnd() * H : -1); m.userData.x = m.position.x; root.add(m); return m; });
   // Petals let go of the trees and drift across.
-  const drift = many(geo.flower, mats.petal, Array.from({ length: trees.length ? (rich ? 46 : 20) : 0 }, (_, i) => i), (o) => o.scale.setScalar(0.001), { shadow: false, tint: ['#cdb8df', '#fff4fb'] });
+  const drift = yield* many(geo.flower, mats.petal, Array.from({ length: trees.length ? (rich ? 46 : 20) : 0 }, (_, i) => i), (o) => o.scale.setScalar(0.001), { shadow: false, tint: ['#cdb8df', '#fff4fb'] });
   if (drift) { drift.frustumCulled = false; drift.userData.list = Array.from({ length: drift.count }, (_, i) => ({ tree: trees[i % trees.length], t: rnd(), s: 0.05 + rnd() * 0.05, a: rnd() * 6, r: rnd() })); }
 
   return {

@@ -10,10 +10,16 @@ const files = require.context('../art/tree', false, /-(wide|square|vine)\.webp$/
 const urlOf = (limb, kind) => files(`./${limb}-${kind}.webp`);
 const ready = new Map();
 
-/** The picture of one tree, fetched and decoded once. */
+/** The picture of one tree, fetched once. It is unpacked away from the page, which would otherwise stop when the tree starts to grow. */
 const pictureOf = (limb, kind) => {
   const url = urlOf(limb, kind);
-  if (!ready.has(url)) { const img = new Image(); img.src = url; img.alt = ''; ready.set(url, img.decode().then(() => img, () => img)); }
+  if (!ready.has(url)) {
+    const img = new Image(), show = (src) => { img.src = src; return img.decode().catch(() => {}); };
+    img.alt = '';
+    ready.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+      .then(async (b) => { const [soft] = await Promise.all([createImageBitmap(b), show(URL.createObjectURL(b))]); return { img, soft }; })
+      .catch(async () => { await show(url); return { img, soft: img }; }));
+  }
   return ready.get(url);
 };
 const kindNow = () => (window.innerWidth < 620 ? 'vine' : window.innerWidth < 900 || window.innerWidth / window.innerHeight > 1.5 ? 'wide' : 'square');
@@ -29,7 +35,7 @@ export const arrival = (reach, first) => 0.12 + (first ? GROW : REGROW) * BRANCH
 
 export function createTree(canvas, holder) {
   const ctx = canvas.getContext('2d');
-  let plan = null, mine = [], chosen = null, over = null, grown = 0, lit = 0, time = 0, last = 0, raf = 0, dead = false, dpr = 1, petals = [], up = false, first = true, picture = null;
+  let plan = null, mine = [], chosen = null, over = null, grown = 0, lit = 0, time = 0, last = 0, raf = 0, dead = false, dpr = 1, petals = [], up = false, first = true, picture = null, soft = null;
   const cover = document.createElement('canvas'), skin = cover.getContext('2d'), mask = document.createElement('canvas'), m = mask.getContext('2d'), M = 0.25;
 
   /** Part of a line, ending exactly at its share. */
@@ -59,7 +65,7 @@ export function createTree(canvas, holder) {
     if (rest) { m.setTransform(1, 0, 0, 1, 0, 0); m.shadowBlur = 0; m.globalAlpha = rest * rest * (3 - 2 * rest); m.fillStyle = '#000'; m.fillRect(0, 0, mask.width, mask.height); }
     skin.globalCompositeOperation = 'source-over'; skin.clearRect(0, 0, cover.width, cover.height);
     skin.imageSmoothingQuality = 'high'; skin.drawImage(mask, 0, 0, cover.width, cover.height);
-    skin.globalCompositeOperation = 'source-in'; skin.drawImage(picture, 0, 0, cover.width, cover.height);
+    skin.globalCompositeOperation = 'source-in'; skin.drawImage(soft, 0, 0, cover.width, cover.height);
   };
   const place = (el) => { const { left, top, width, height } = plan.picture; Object.assign(el.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` }); };
   const settle = () => { place(picture); if (holder.firstChild !== picture || holder.childNodes.length > 1) holder.replaceChildren(picture); };
@@ -125,11 +131,11 @@ export function createTree(canvas, holder) {
       if (other) { grown = 0; up = false; picture = null; holder.replaceChildren(); delete holder.parentNode.dataset.up; }
       const begin = () => { if (up || dead || plan !== next) return; up = true; holder.parentNode.dataset.up = ''; wake(); };
       const late = setTimeout(begin, 1600); // the names do not wait for a slow connection
-      pictureOf(next.limb, next.kind).then((img) => {
+      pictureOf(next.limb, next.kind).then(({ img, soft: flat }) => {
         clearTimeout(late);
         if (dead || plan !== next) return;
         const missed = up && !picture;
-        picture = img;
+        picture = img; soft = flat;
         if (grown >= 1 || calm()) { settle(); if (missed) img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out' }); begin(); return; }
         const q = Math.min(dpr, 1.25);
         cover.width = Math.round(next.picture.width * q); cover.height = Math.round(next.picture.height * q);

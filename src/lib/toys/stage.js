@@ -11,6 +11,8 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import peopleUrl from '../../art/toys/people.glb';
 import thingsUrl from '../../art/toys/things.glb';
+import { breath, still } from '../pieces';
+import { preparing } from '../prepare';
 import { calm } from '../settings';
 import { play } from '../sound';
 
@@ -39,34 +41,24 @@ const softBox = (scene, colour, power, pos, size) => { const m = new THREE.Mesh(
 
 export async function createStage(canvas, layer, colours, { onSet }) {
   let renderer;
+  await still(900); // none of this belongs in the middle of a scroll
+  if (!canvas.isConnected) return null;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { return null; }
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
-  // Asking whether a program is sound makes the page wait until the graphics driver has finished it.
-  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production';
-  /** Has the driver compile what `things` need when drawn into `target`, while the page carries on. */
-  const early = (things, target, cam, lit) => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); const done = renderer.compileAsync(things, cam, lit); renderer.setRenderTarget(was); return done; };
+  const ready = preparing(renderer);
+
+  await breath();
 
   // A photo studio in the game's own colours, for the sheen on everything.
   const studio = new THREE.Scene();
   studio.add(new THREE.Mesh(new THREE.SphereGeometry(20), new THREE.MeshBasicMaterial({ color: new THREE.Color(colours.deep).multiplyScalar(0.5), side: THREE.BackSide })));
   softBox(studio, '#ffffff', 5, [0, 9, 2], [9, 5]); softBox(studio, '#eaf4ff', 3, [-8, 4, 6], [3, 6]); softBox(studio, colours.main, 5, [9, 2, -4], [4, 7]); softBox(studio, colours.second, 4, [-9, 1, -6], [4, 6]); softBox(studio, colours.pop, 1.6, [0, 1, -10], [12, 1.4]);
-  const pm = new THREE.PMREMGenerator(renderer), eye = new THREE.PerspectiveCamera();
-  try {
-    // A rehearsal that draws nothing: it only finds out which filters the reflections go through.
-    pm._setSize(256);
-    const from = pm._getSourceTarget(true), to = pm._allocateTarget(), filters = new Set(), run = new THREE.Scene();
-    pm._cubeMapGenerator.render = (t, lod, m) => filters.add(m);
-    try { pm._blur(to, 0.03); pm._applyPMREM(to); } finally { delete pm._cubeMapGenerator.render; }
-    filters.forEach((m) => run.add(new THREE.Mesh(studio.children[0].geometry, m)));
-    await Promise.all([early(studio, from, eye), early(run, to, eye)]);
-    to.dispose();
-  } catch { /* another version of Three.js: the reflections are then made in one go, with a short wait */ }
-  if (!canvas.isConnected) { pm.dispose(); renderer.dispose(); return null; }
-  const env = pm.fromScene(studio, 0.03).texture;
-  pm.dispose();
+  const env = await ready.reflections(studio, 0.03, () => canvas.isConnected);
+  if (!env) { ready.dispose(); renderer.dispose(); return null; }
+  await breath();
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1.7, 0.1, 200), ray = new THREE.Raycaster();
   scene.environment = env; scene.environmentIntensity = 0.44;
@@ -264,7 +256,7 @@ export async function createStage(canvas, layer, colours, { onSet }) {
         });
       },
       end: () => {
-        scene.remove(root); mixers.forEach((m) => { m.stopAllAction(); m.uncacheRoot(m.getRoot()); }); bin.forEach((x) => x.dispose?.()); layer.replaceChildren();
+        scene.remove(root); root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); mixers.forEach((m) => { m.stopAllAction(); m.uncacheRoot(m.getRoot()); }); bin.forEach((x) => x.dispose?.()); layer.replaceChildren();
         sun.position.set(-5, 11, 7); sun.intensity = 2.6; sun.color.set('#fff4e4'); sky.intensity = 0.42; rim.intensity = 1.1; scene.environmentIntensity = 0.44; sun.castShadow = true; scene.fog = null;
       },
     };
@@ -309,33 +301,6 @@ export async function createStage(canvas, layer, colours, { onSet }) {
 
   let showing = null, turn = 0, soon = null;
   const clear = () => { [soon, k && { made: toy, next: k }].forEach((x) => { if (x) { x.made.end?.(); x.next.end(); } }); soon = null; k = null; toy = null; };
-  // Shadows are drawn with plain materials of their own, one for each kind of thing that casts one.
-  const shade = new THREE.WebGLRenderTarget(4, 4), turned = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
-  const shadows = (root, made) => {
-    const cast = [];
-    root.traverse((o) => { if (o.isMesh && o.castShadow) cast.push(o); });
-    const plain = (m) => { const d = new THREE.MeshDepthMaterial({ map: m.map || null, alphaMap: m.alphaMap || null, alphaTest: m.alphaTest, side: m.shadowSide ?? turned[m.side] }); made.push(d); return d; };
-    return { traverseVisible: () => {}, traverse: (fn) => cast.forEach((o) => { const was = o.material; o.material = Array.isArray(was) ? was.map(plain) : plain(was); fn(o); o.material = was; }) };
-  };
-  // The first time the graphics chip draws with a material it has a little more to do. So each kind is drawn once before the
-  // scene is shown, two in a frame, instead of all of them in the first frame that anyone sees.
-  const rehearse = async (root, going) => {
-    const all = [], kinds = new Map();
-    root.traverse((o) => {
-      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
-      all.push([o, o.layers.mask, o.frustumCulled]);
-      [].concat(o.material).forEach((m) => { const p = renderer.properties.get(m).currentProgram, kind = `${p ? p.id : m.uuid} ${o.type} ${o.castShadow} ${o.geometry ? Object.keys(o.geometry.attributes) : ''}`; if (!kinds.has(kind)) kinds.set(kind, o); });
-    });
-    const back = () => all.forEach(([o, mask, cull]) => { o.layers.mask = mask; o.frustumCulled = cull; }), first = [...new Set(kinds.values())];
-    all.forEach(([o]) => { o.layers.mask = 0; });
-    for (let i = 0; i < first.length && going(); i += 2) {
-      first.slice(i, i + 2).forEach((o) => { o.layers.mask = 1; o.frustumCulled = false; });
-      renderer.render(scene, camera);
-      first.slice(i, i + 2).forEach((o) => { o.layers.mask = 0; });
-      await new Promise((ok) => { const t = setTimeout(ok, 90); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });
-    }
-    back();
-  };
   // The shaders are prepared off to the side, so that neither the page nor the scene before it stutters.
   const build = async () => {
     const mine = (turn += 1);
@@ -344,11 +309,9 @@ export async function createStage(canvas, layer, colours, { onSet }) {
     const next = makeKit(); next.values = { ...showing.values }; next.media = showing.media;
     const made = showing.make(next);
     soon = { made, next }; place();
-    const shades = [];
-    try { await Promise.all([renderer.compileAsync(scene, camera), early(shadows(next.root, shades), shade, camera, scene)]); } catch { /* it compiles as it draws instead */ }
-    setTimeout(() => shades.forEach((m) => m.dispose()), 1500);
     const going = () => !dead && mine === turn;
-    if (going()) await rehearse(next.root, going);
+    await ready.compile(scene, camera, scene, { going });
+    if (going()) await ready.rehearse(next.root, () => renderer.render(scene, camera), going);
     if (!going()) return false;
     soon = null; k = next; toy = made; wake(); return true;
   };
@@ -370,13 +333,14 @@ export async function createStage(canvas, layer, colours, { onSet }) {
     show: async (make, values, media) => {
       const mine = (token += 1);
       if (make.needs) kit = await loadModels();
+      await still(); // building the model takes a moment, so not in the middle of a scroll
       if (dead || mine !== token) return false;
       canvas.style.touchAction = make.free ? 'none' : ''; showing = { make, values, media }; fitting = true; fit(); fitting = false;
       return build();
     },
     act: (id, v) => { touched(); const x = k ? { made: toy, next: k } : soon; if (!x) return; x.next.values[id] = v; x.made.act?.(id, v); wake(); },
     see: (on) => { seen = on; last = 0; wake(); },
-    end: () => { dead = true; cancelAnimationFrame(raf); watch.disconnect(); clear(); env.dispose(); soft.tex?.dispose(); shade.dispose(); spark.geometry.dispose(); spark.material.dispose(); Object.values(grits).forEach((t) => t.dispose()); renderer.dispose(); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointerleave', leave); canvas.removeEventListener('pointercancel', lost); },
+    end: () => { dead = true; cancelAnimationFrame(raf); watch.disconnect(); clear(); env.dispose(); soft.tex?.dispose(); ready.dispose(); spark.geometry.dispose(); spark.material.dispose(); Object.values(grits).forEach((t) => t.dispose()); renderer.dispose(); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointerleave', leave); canvas.removeEventListener('pointercancel', lost); },
     get info() { return { toy, k, view, renderer, scene }; },
   };
 }

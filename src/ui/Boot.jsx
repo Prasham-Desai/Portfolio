@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
-import Emblem from './Emblem';
 import GraphicsPanel, { GraphicsChip } from './GraphicsPanel';
+import SoundChip from './SoundChip';
 import { profile } from '../data/profile';
 import { device } from '../lib/input';
 import { gpu } from '../lib/gpu';
@@ -60,7 +60,7 @@ const Boot = ({ place, onReveal, onDone }) => {
       if (touched) { unlock(); setTimeout(() => play('start'), 40); }
       if (quick) { reveal.current(); done.current(); return; }
       gsap.timeline({ onComplete: () => done.current() })
-        .to([...root.current.querySelectorAll('.boot-foot, .boot-ring, .boot-mark')], { opacity: 0, duration: 0.35 }, 0)
+        .to([...root.current.querySelectorAll('.boot-foot, .boot-ring')], { opacity: 0, duration: 0.35 }, 0)
         .to(go, { v: 1, duration: 1.3, ease: 'power2.in' }, 0)
         .call(() => reveal.current(), null, 0.6)
         .to(root.current, { opacity: 0, duration: 0.75, ease: 'power1.inOut' }, 0.65);
@@ -117,7 +117,6 @@ const Boot = ({ place, onReveal, onDone }) => {
         <g transform="rotate(-90 50 50)"><circle ref={ring} cx="50" cy="50" r={RING} className="is-done" strokeDasharray={LENGTH} strokeDashoffset={LENGTH} /></g>
         <g ref={stone} style={{ transformOrigin: '50px 50px' }}><path className="boot-stone" d="M50 .4 51.600 2 50 3.600 48.400 2Z" /></g>
       </svg>
-      <Emblem className="boot-mark" />
       <div className="boot-foot">
         <p className="boot-name glint">{profile.name}</p>
         {!full && <><p className="boot-count" aria-hidden="true"><span ref={count}>0</span>%</p><p key={tip} className="boot-tip">{TIPS[tip](by)}</p></>}
@@ -125,7 +124,10 @@ const Boot = ({ place, onReveal, onDone }) => {
           <>
             <p className="boot-go"><button ref={enter} type="button" className="btn btn-main" data-sfx="none">Enter <ArrowIcon /></button></p>
             <p className="boot-any">{by === 'touch' ? 'or tap anywhere' : by === 'pad' ? 'or press A' : 'or press any key'}</p>
-            {(!gpu().phone || !gpu().on) && <GraphicsChip onClick={() => { unlock(); setPanel(true); }} />}
+            <div className="boot-chips">
+              <SoundChip />
+              {(!gpu().phone || !gpu().on) && <GraphicsChip onClick={() => { unlock(); setPanel(true); }} />}
+            </div>
           </>
         )}
       </div>

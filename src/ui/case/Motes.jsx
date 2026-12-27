@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { calm } from '../../lib/settings';
+import { onSky, sky } from '../../lib/sky';
 
 const COUNT = 34;
 
@@ -14,11 +15,11 @@ const Motes = ({ colour }) => {
     r.addColorStop(0, '#fffdf2'); r.addColorStop(0.22, colour); r.addColorStop(1, `${colour}00`);
     g.fillStyle = r; g.fillRect(0, 0, 32, 32);
     const motes = Array.from({ length: COUNT }, (_, i) => ({ x: Math.random(), y: Math.random(), d: 0.25 + (i / COUNT) * 0.75, k: Math.random() * 7 }));
-    let raf = 0, last = 0, w = 0, h = 0, px = 0, tx = 0, scroll = window.scrollY, speed = 0;
-    const size = () => { w = window.innerWidth; h = window.innerHeight; el.width = w; el.height = h; };
-    const lean = (e) => { tx = e.clientX / w - 0.5; };
+    let raf = 0, last = 0, w = 0, h = 0, px = 0, tx = 0, y = window.scrollY, scroll = y, speed = 0;
+    const size = () => { w = sky.w; h = sky.h; el.width = w; el.height = h; };
+    const lean = (e) => { tx = e.clientX / w - 0.5; }, moved = () => { y = window.scrollY; };
     const loop = (now) => {
-      const dt = Math.min(0.05, (now - (last || now)) / 1000), y = window.scrollY;
+      const dt = Math.min(0.05, (now - (last || now)) / 1000);
       last = now;
       speed += ((y - scroll) - speed) * 0.18; scroll = y;
       px += (tx - px) * Math.min(1, dt * 3);
@@ -33,10 +34,10 @@ const Motes = ({ colour }) => {
       raf = requestAnimationFrame(loop);
     };
     size();
-    window.addEventListener('resize', size);
-    window.addEventListener('pointermove', lean, { passive: true });
+    const stop = onSky(size);
+    window.addEventListener('pointermove', lean, { passive: true }); window.addEventListener('scroll', moved, { passive: true });
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', size); window.removeEventListener('pointermove', lean); };
+    return () => { cancelAnimationFrame(raf); stop(); window.removeEventListener('pointermove', lean); window.removeEventListener('scroll', moved); };
   }, [colour]);
   return <canvas ref={canvas} className="motes" aria-hidden="true" />;
 };

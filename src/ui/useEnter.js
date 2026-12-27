@@ -1,9 +1,6 @@
 import { useLayoutEffect } from 'react';
-import { gsap } from 'gsap';
-import { SplitText } from 'gsap/SplitText';
+import { arrive, inWords } from '../lib/arrive';
 import { calm } from '../lib/settings';
-
-gsap.registerPlugin(SplitText);
 
 const FROM = {
   up: { y: 18 }, down: { y: -14 }, left: { x: -26 }, right: { x: 26 }, zoom: { scale: 0.97 }, fade: {},
@@ -17,27 +14,23 @@ const FROM = {
 export default function useEnter(ref, { delay = 0.05, when = true } = {}) {
   useLayoutEffect(() => {
     if (!ref.current || !when || calm()) return undefined;
-    const splits = [];
-    const ctx = gsap.context((self) => {
-      const tl = gsap.timeline({ delay, defaults: { ease: 'expo.out', duration: 0.8, force3D: true } });
-      const clear = { clearProps: 'transform,opacity' };
-      let at = 0;
-      self.selector('[data-in]').forEach((el) => {
-        const how = el.dataset.in;
-        if (how === 'title') {
-          const s = SplitText.create(el, { type: 'words', wordsClass: 'wd', aria: 'none' });
-          splits.push(s);
-          tl.from(s.words, { opacity: 0, y: '0.42em', duration: 0.95, stagger: 0.07, onComplete: () => s.revert() }, at);
-          at += 0.08;
-        } else if (how === 'list') {
-          tl.from(el.children, { opacity: 0, x: -14, duration: 0.6, stagger: 0.035, ...clear }, at);
-          at += 0.08;
-        } else {
-          tl.from(el, { opacity: 0, ...FROM[how], ...clear }, at);
-          at += 0.055;
-        }
-      });
-    }, ref);
-    return () => { ctx.revert(); splits.forEach((s) => s.revert()); };
+    const moves = [], lines = [];
+    let at = delay;
+    ref.current.querySelectorAll('[data-in]').forEach((el) => {
+      const how = el.dataset.in;
+      if (how === 'title') {
+        const line = inWords(el), words = line.boxes.map((box, i) => arrive(box, { y: '.42em', seconds: 0.95, delay: at + i * 0.07 }));
+        moves.push(...words); lines.push(line);
+        words[words.length - 1]?.finished.then(line.back, () => {});
+        at += 0.08;
+      } else if (how === 'list') {
+        [...el.children].forEach((child, i) => moves.push(arrive(child, { x: -14, seconds: 0.6, delay: at + i * 0.035 })));
+        at += 0.08;
+      } else {
+        moves.push(arrive(el, { ...FROM[how], delay: at }));
+        at += 0.055;
+      }
+    });
+    return () => { moves.forEach((m) => m.cancel()); lines.forEach((l) => l.back()); };
   }, [ref, delay, when]);
 }

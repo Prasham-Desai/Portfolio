@@ -6,16 +6,18 @@
  */
 import { gsap } from 'gsap';
 import { calm, finePointer } from './settings';
+import { onSky, sky } from './sky';
 
 const art = require.context('../art', false, /\.(webp|mp4)$/);
 const file = (name) => { try { return art(`./${name}`); } catch { return null; } };
 
 // fx: mist, glow of the lights, softness (only behind upright captures), parallax · mist colour · brightness · what drifts in the air
+// stand: on an upright screen the whole picture stands at the top, and may end behind the words below it
 // focus: point of interest (phone: the same for upright screens) · sea: height of the horizon, where there is water
 export const PLACES = {
   title: { fx: [0.4, 0.5, 0, 0.016], fog: [0.3, 0.5, 0.56], gain: 1.04, air: 3, focus: [0.62, 0.5], mid: [0.66, 0.5], phone: [0.5, 0.5], sea: 0.694, seaTall: 0.617, tall: true, sky: 1 },
   about: { art: 'grove', fx: [0.5, 0.7, 0, 0.02], fog: [0.14, 0.46, 0.42], gain: 0.86, air: 0, focus: [0.5, 0.5], phone: [0.52, 0.5] },
-  careers: { art: 'path', fx: [0.5, 0.4, 0, 0.014], fog: [0.2, 0.42, 0.5], gain: 1.06, air: 1, focus: [0.5, 0.5], phone: [0.5, 0.42], zoom: 1.02, tall: true, sky: 1 },
+  careers: { art: 'path', fx: [0.5, 0.4, 0, 0.014], fog: [0.2, 0.42, 0.5], gain: 1.06, air: 1, focus: [0.5, 0.5], zoom: 1.02, tall: true, sky: 1, stand: true },
   systems: { art: 'night', fx: [0.32, 0.4, 0, 0.012], fog: [0.1, 0.34, 0.4], gain: 0.94, air: 2, focus: [0.5, 0.5], phone: [0.62, 0.5], sea: 0.706, sky: 1 },
   contact: { art: 'shore', fx: [0.4, 0.7, 0, 0.016], fog: [0.2, 0.42, 0.46], gain: 1, air: 0, focus: [0.5, 0.5], mid: [0.36, 0.5], phone: [0.29, 0.5], phoneZoom: 1.05, sea: 0.652, sky: 1 },
   wall: { art: 'wall', fx: [0, 0, 0, 0.008], fog: [0, 0, 0], gain: 0.7, air: 2, focus: [0.62, 0.5], phone: [0.73, 0.5] },
@@ -41,7 +43,7 @@ float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a *
 vec2 cover(vec2 uv, vec2 size, vec2 focus, float zoom) {
   float ra = uRes.x / uRes.y, ri = size.x / size.y;
   vec2 s = (ra > ri ? vec2(1., ri / ra) : vec2(ra / ri, 1.)) / zoom;
-  return clamp(focus, s * .5, 1. - s * .5) + (uv - .5) * s;
+  return focus + (uv - .5) * s;
 }
 // Nine soft taps on a small mip: a wide, smooth blur for very little work.
 vec3 soft(sampler2D tex, vec2 p, float lod) {
@@ -261,11 +263,13 @@ export function createWorld(canvas) {
   let dropAt = 0, tapAt = 0, lastDrop = [0, 0];
   let pulse = 0, time = Math.random() * 60, last = 0, frame = 0, slow = 0, frames = 0;
   const watchers = new Set();
-  const portrait = () => window.innerWidth / window.innerHeight < 0.8;
+  const portrait = () => sky.upright;
+  // Under a thumb the picture holds still: no sway, no bending, and one place melts into the next.
+  const touch = !finePointer();
   const sharp = () => Math.min(window.devicePixelRatio || 1, finePointer() ? 2 : 2.2);
   /** The smallest copy of a picture that still has a pixel for every pixel of this window. */
   const pick = (base, tall) => {
-    const w = window.innerWidth * sharp(), h = window.innerHeight * sharp();
+    const w = sky.w * sharp(), h = sky.h * sharp();
     const need = tall ? Math.max(w, h * 9 / 16) : Math.max(w, h * 16 / 9), name = tall ? `${base}-tall` : base;
     return (need <= (tall ? 1000 : 1500) && file(`${name}-small.webp`)) || (!tall && need <= 2300 && file(`${name}-mid.webp`)) || file(`${name}.webp`);
   };
@@ -281,10 +285,19 @@ export function createWorld(canvas) {
 
   /** How much of a picture fits on screen at a zoom, as fractions of its width and height. */
   const span = (q, zoom) => {
-    const ra = canvas.clientWidth / canvas.clientHeight, ri = q.img.w / q.img.h;
+    const ra = sky.w / sky.h, ri = q.img.w / q.img.h;
     return ra > ri ? [1 / zoom, ri / ra / zoom] : [ra / ri / zoom, 1 / zoom];
   };
-  const held = (q) => { const s = span(q, q.cam.zoom); return [Math.min(1 - s[0] / 2, Math.max(s[0] / 2, q.cam.x)), Math.min(1 - s[1] / 2, Math.max(s[1] / 2, q.cam.y))]; };
+  const held = (q) => { const s = span(q, q.cam.zoom), low = 1 - s[1] / 2 + (q.stand && portrait() ? 0.5 : 0); return [Math.min(1 - s[0] / 2, Math.max(s[0] / 2, q.cam.x)), Math.min(low, Math.max(s[1] / 2, q.cam.y))]; };
+  /** Where the camera of a place rests. */
+  const homeOf = (p) => {
+    if (p.stand && portrait()) {
+      const wide = sky.w / sky.h / (9 / 16), zoom = Math.max(0.84, Math.min(1, wide) / 0.985);
+      return { x: 0.5, y: 0.012 + Math.min(1, 1 / wide) / zoom / 2, zoom };
+    }
+    const f = (portrait() && p.phone) || (sky.w <= 1180 && p.mid) || p.focus;
+    return { x: f[0], y: f[1], zoom: (portrait() ? p.phoneZoom : p.zoom) || 1.045 };
+  };
 
   async function show(what, instant) {
     const ticket = (wanted += 1);
@@ -294,9 +307,8 @@ export function createWorld(canvas) {
     const [img, depth] = what.image ? [await load(what.image), even] : await prepare(what.place);
     if (ticket !== wanted) return;
     if (next) { cur = next; next = null; mix = 0; }
-    const focus = (portrait() && p.phone) || (window.innerWidth <= 1180 && p.mid) || p.focus, zoom = (portrait() ? p.phoneZoom : p.zoom) || 1.045;
-    const spec = { ...p, img, depth, key, name: what.place, sea: (tall && p.seaTall) || p.sea || 0, cam: { x: focus[0], y: focus[1], zoom }, home: { x: focus[0], y: focus[1], zoom } };
-    if (!cur || instant || calm()) { cur = spec; next = null; mix = 0; } else { next = spec; mix = 0.0001; plain = false; }
+    const spec = { ...p, img, depth, key, name: what.place, sea: (tall && p.seaTall) || p.sea || 0, cam: homeOf(p), home: homeOf(p) };
+    if (!cur || instant || calm()) { cur = spec; next = null; mix = 0; } else { next = spec; mix = 0.0001; plain = touch; }
     if (ordered && ordered.name === what.place) aim(...ordered.args);
     ordered = null;
     wake();
@@ -305,12 +317,16 @@ export function createWorld(canvas) {
   /**
    * Moves the camera of a place so that a point of its picture lands on a point of the screen.
    * Without a point it goes home. If the place is still loading, the move waits for it.
+   * With `above`, it stays home as long as the point is higher on the screen than that, and otherwise moves just enough.
    */
   function aim(name, to, seconds = 2.1) {
     const q = next || cur;
     if (q?.name !== name) { ordered = { name, args: [name, to, seconds] }; return; }
     let goal = q.home;
-    if (to) {
+    if (to?.above) {
+      const s = span(q, goal.zoom), over = (to.v - goal.y) / s[1] + 0.5 - to.above;
+      if (over > 0) goal = { ...goal, y: goal.y + over * s[1] };
+    } else if (to) {
       const s = span(q, to.zoom), clamp = (v, h) => Math.min(1 - h / 2, Math.max(h / 2, v));
       goal = { zoom: to.zoom, x: clamp(to.u - (to.x - 0.5) * s[0], s[0]), y: clamp(to.v - (to.y - 0.5) * s[1], s[1]) };
     }
@@ -360,14 +376,14 @@ export function createWorld(canvas) {
 
   const resize = () => {
     // One pixel drawn for every pixel shown, up to 4K.
-    const w = canvas.clientWidth, h = canvas.clientHeight, k = Math.min(sharp(), 3840 / Math.max(w, h, 1)) * scale;
+    const { w, h } = sky, k = Math.min(sharp(), 3840 / Math.max(w, h, 1)) * scale;
     W = Math.max(2, Math.round(w * k)); H = Math.max(2, Math.round(h * k));
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     const q = next || cur, name = q?.name;
     if (name && !rolling) {
       const p = PLACES[name];
       if (p.tall && q.key !== `${name}${portrait() ? '-tall' : ''}`) show({ place: name }, true);
-      else { const f = (portrait() && p.phone) || (window.innerWidth <= 1180 && p.mid) || p.focus, was = q.home; q.home = { ...was, x: f[0], y: f[1], zoom: (portrait() ? p.phoneZoom : p.zoom) || 1.045 }; if (q.cam.x === was.x && q.cam.y === was.y) Object.assign(q.cam, q.home); }
+      else { const was = q.home; q.home = homeOf(p); if (q.cam.x === was.x && q.cam.y === was.y) Object.assign(q.cam, q.home); }
     }
     if (calm()) draw(0);
   };
@@ -378,7 +394,7 @@ export function createWorld(canvas) {
     bind(s === 'A' ? 0 : 2, q.img, u[`u${s}`]);
     bind(s === 'A' ? 1 : 3, q.depth, u[`u${s}d`]);
     gl.uniform2f(u[`uSize${s}`], q.img.w, q.img.h);
-    gl.uniform2f(u[`uFocus${s}`], q.cam.x, q.cam.y);
+    gl.uniform2f(u[`uFocus${s}`], ...held(q));
     gl.uniform4f(u[`uFx${s}`], q.fx[0], q.fx[1], q.fx[2], calm() ? 0 : q.fx[3] * (q.ease ?? 1));
     gl.uniform3f(u[`uFog${s}`], ...q.fog);
     gl.uniform1f(u[`uGain${s}`], q.gain);
@@ -397,7 +413,7 @@ export function createWorld(canvas) {
     time += dt;
     if (next) { mix += dt / 1.7; if (mix >= 1) { cur = next; next = null; mix = 0; plain = false; } }
     if (cur.ease < 1) cur.ease = Math.min(1, cur.ease + dt * 0.6);
-    const idle = calm() ? 0 : 1;
+    const idle = calm() || touch ? 0 : 1;
     look.x += (look.tx + Math.sin(time * 0.23) * 0.22 * idle - look.x) * Math.min(1, dt * 2.2);
     look.y += (look.ty + Math.sin(time * 0.17) * 0.16 * idle - look.y) * Math.min(1, dt * 2.2);
     pulse *= Math.exp(-dt * 0.9);
@@ -440,7 +456,7 @@ export function createWorld(canvas) {
     const q = next || cur;
     if (!q) return [0, 0];
     const s = span(q, q.cam.zoom), f = held(q), k = calm() ? 0 : q.fx[3] * (depth - 0.25);
-    return [((u + look.x * k - f[0]) / s[0] + 0.5) * canvas.clientWidth, ((v + look.y * k - f[1]) / s[1] + 0.5) * canvas.clientHeight];
+    return [((u + look.x * k - f[0]) / s[0] + 0.5) * sky.w, ((v + look.y * k - f[1]) / s[1] + 0.5) * sky.h];
   };
 
   /** Lets something fall on the lake at a point of the screen, 0–1. Nothing happens where there is no water. */
@@ -453,8 +469,11 @@ export function createWorld(canvas) {
     dropAt = (dropAt + 1) % DROPS;
   };
 
+  let scrolled = 0;
   const loop = (now) => {
     frame = 0;
+    // While a thumb scrolls the page the picture rests, and the phone has only the page to move.
+    if (touch && !next && now - scrolled < 160) { last = 0; frame = requestAnimationFrame(loop); return; }
     const real = (now - (last || now)) / 1000, dt = Math.min(0.05, real);
     last = now;
     draw(dt);
@@ -464,26 +483,33 @@ export function createWorld(canvas) {
   };
   function wake() { if (!frame && !resting) { last = 0; frame = requestAnimationFrame(loop); } }
 
+  const fits = () => document.scrollingElement.scrollHeight <= window.innerHeight + 4;
   window.addEventListener('pointermove', (e) => {
-    const x = e.clientX / window.innerWidth, y = e.clientY / window.innerHeight;
+    const x = e.clientX / sky.w, y = e.clientY / sky.h;
+    if (touch && !fits()) return;
     if (Math.hypot(e.clientX - lastDrop[0], e.clientY - lastDrop[1]) > 46) { lastDrop = [e.clientX, e.clientY]; drop(x, y, 0.13); }
     if (e.pointerType === 'touch') return;
     look.tx = x * 2 - 1; look.ty = y * 2 - 1;
     hand.x = look.tx; hand.y = -look.ty;
   }, { passive: true });
   window.addEventListener('pointerdown', (e) => {
-    const x = e.clientX / window.innerWidth, y = e.clientY / window.innerHeight;
+    const x = e.clientX / sky.w, y = e.clientY / sky.h;
     from[0] = x; from[1] = y;   // the next place opens from here
-    if (calm()) return;
+    if (calm() || touch) return;
     drop(x, y, 0.55);
     taps.set([x, y, 0, 1], tapAt * 4);
     tapAt = (tapAt + 1) % TAPS;
   }, { passive: true });
   window.addEventListener('keydown', () => {
     const r = document.activeElement?.getBoundingClientRect();
-    if (r?.width && r.width < window.innerWidth * 0.8) { from[0] = (r.left + r.width / 2) / window.innerWidth; from[1] = Math.min(1, Math.max(0, (r.top + r.height / 2) / window.innerHeight)); } else from[0] = from[1] = 0.5;
+    if (r?.width && r.width < sky.w * 0.8) { from[0] = (r.left + r.width / 2) / sky.w; from[1] = Math.min(1, Math.max(0, (r.top + r.height / 2) / sky.h)); } else from[0] = from[1] = 0.5;
   }, { passive: true });
-  window.addEventListener('resize', resize);
+  if (touch) {
+    // A tap still lands on the water. The start of a scroll does not.
+    window.addEventListener('click', (e) => { if (!calm()) drop(e.clientX / sky.w, e.clientY / sky.h, 0.55); }, { passive: true });
+    window.addEventListener('scroll', () => { scrolled = performance.now(); }, { passive: true });
+  }
+  onSky(resize);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(frame); canvas.classList.add('is-lost'); });
   resize();

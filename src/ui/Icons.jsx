@@ -18,6 +18,7 @@ const tabs = {
   systems: <path d="M12 4v5M12 15v5M5 7l4.500 3.200M19 7l-4.500 3.200M5.500 18l4-3.500M18.500 18l-4-3.500M12 9l3 3-3 3-3-3z" />,
   contact: <path d="M3 5.500h18v13H3zM3.500 6 12 13l8.500-7" />,
   options: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4.500h4v5h-4zM7 14.500h4v5H7z" />,
+  more: <path d="M12 2.500l3 3-3 3-3-3zM5.500 9l3 3-3 3-3-3zM18.500 9l3 3-3 3-3-3zM12 15.500l3 3-3 3-3-3z" />,
   resume: <path d="M5 3h10l4 4v14H5zM14.500 3v4.500H19M8.500 12h7M8.500 16h7" />,
 };
 export const TabIcon = ({ name }) => <Line>{tabs[name]}</Line>;

@@ -3,7 +3,8 @@
  *
  * The first time a browser meets a new kind of gradient, ring or shadow it has to compile a small graphics program
  * for it, and holds the page still meanwhile. Games do that work while they load, and so does this one: the screens
- * are written out as plain markup (nothing in them runs), shown one after another, and thrown away.
+ * are written out as plain markup (nothing in them runs), shown one after another, and thrown away. The code for the 3D parts
+ * is read through as well, which a slower computer would otherwise do in the middle of a page change.
  */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -53,4 +54,6 @@ export const warm = async (box, going) => {
     box.scrollTop = 0;
   }
   box.innerHTML = '';
+  // On a slow connection this carries on by itself, and nobody waits for it.
+  if (going() && !navigator.connection?.saveData) await Promise.race([Promise.all([import('../screens/Play'), import('./toys')]).catch(() => {}), new Promise((r) => { setTimeout(r, 1600); })]);
 };

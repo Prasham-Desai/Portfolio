@@ -8,14 +8,16 @@ import { arrange } from '../lib/treeLayout';
 import { calm } from '../lib/settings';
 import { arrival, createTree } from '../lib/treeScene';
 import { getWorld } from '../lib/world';
+import { sky } from '../lib/sky';
 import { CloseIcon } from '../ui/Icons';
 import SkillIcon from '../ui/SkillIcon';
 import useEnter from '../ui/useEnter';
 
 const byId = new Map(nodes.map((n) => [n.id, n]));
 const isPhone = () => window.innerWidth < 620;
-/** A fair guess at the space the tree will get, for the first paint. */
-const guess = () => (isPhone() ? [window.innerWidth - 40, 0] : [Math.max(480, window.innerWidth * (window.innerWidth > 900 && window.innerWidth / window.innerHeight > 0.8 ? 0.62 : 0.94)), Math.max(360, window.innerHeight - 200)]);
+/** The space the tree got the last time, so that coming back in the same window lays the page out only once. */
+const last = { window: '', size: null };
+const thisWindow = () => `${window.innerWidth} ${window.innerHeight}`;
 
 /** The skill trees: one for each discipline, always whole and in full view, with the chosen skill told beside it. */
 const Systems = () => {
@@ -25,12 +27,13 @@ const Systems = () => {
   const [leaving, setLeaving] = useState(null); // the discipline that comes next, while the old tree fades
   const switched = useRef(false);
   const [open, setOpen] = useState(false); // phones only: the sheet with the chosen skill
-  const [[w, h], setSize] = useState(guess);
+  // Nothing until it has been measured, which happens before anything is painted: the tree is then laid out once, to size.
+  const [size, setSize] = useState(() => (last.window === thisWindow() ? last.size : null));
   const [vine, setVine] = useState(isPhone);
   const [fonts, setFonts] = useState(0);
   useEnter(root);
 
-  const plan = useMemo(() => arrange(limb, w, h, vine), [limb, w, h, vine, fonts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => size && arrange(limb, size[0], size[1], vine), [limb, size, vine, fonts]); // eslint-disable-line react-hooks/exhaustive-deps
   const n = chosen, way = lineage(n), hub = limbs.find((l) => l.id === limb);
 
   useLayoutEffect(() => {
@@ -39,7 +42,8 @@ const Systems = () => {
       if (!el?.clientWidth) return;
       const small = isPhone(), next = [Math.round(el.clientWidth), small ? 0 : Math.round(el.clientHeight)];
       setVine(small);
-      setSize((was) => (was[0] === next[0] && was[1] === next[1] ? was : next));
+      last.window = thisWindow(); last.size = next;
+      setSize((was) => (was && was[0] === next[0] && was[1] === next[1] ? was : next));
     };
     read();
     const watch = new ResizeObserver(read);
@@ -54,9 +58,10 @@ const Systems = () => {
     return () => { clearTimeout(t); tree.current.stop(); };
   }, []);
   useEffect(() => {
+    if (!plan) return;
     tree.current.open(plan);
     // The islet of the picture behind stands under the roots.
-    if (plan.foot) { const r = box.current.getBoundingClientRect(); getWorld()?.aim('systems', { u: 0.36, v: 0.893, x: (r.left + plan.foot.x) / window.innerWidth, y: (r.top + plan.foot.y) / window.innerHeight, zoom: 1.12 }, 1.4); }
+    if (plan.foot) { const r = box.current.getBoundingClientRect(); getWorld()?.aim('systems', { u: 0.36, v: 0.893, x: (r.left + plan.foot.x) / sky.w, y: (r.top + window.scrollY + plan.foot.y) / sky.h, zoom: 1.12 }, 1.4); }
   }, [plan]);
   useEffect(() => { tree.current.choose(chosen); }, [chosen]);
 
@@ -88,15 +93,15 @@ const Systems = () => {
         </div>
       </header>
 
-      <div ref={box} className={`tree ${leaving ? 'is-leaving' : ''}`} style={{ '--tint': hub.tint, ...(vine && { height: plan.h }) }}>
-        {!vine && (
-          <svg className="arcs" width={w} height={h} aria-hidden="true">
+      <div ref={box} className={`tree ${leaving ? 'is-leaving' : ''}`} style={{ '--tint': hub.tint, ...(vine && plan && { height: plan.h }) }}>
+        {!vine && plan && (
+          <svg className="arcs" width={plan.w} height={plan.h} aria-hidden="true">
             {plan.arcs.map(({ y, drop, x0, x1 }) => { const d = `M${x0} ${y + drop}Q${(x0 + x1) / 2} ${y - drop} ${x1} ${y + drop}`; return <g key={y}><path d={d} /><path d={d} className="is-scale" /></g>; })}
           </svg>
         )}
         <div ref={art} className="wood" aria-hidden="true" />
         <canvas ref={canvas} aria-hidden="true" />
-        {plan.spots.map((s) => {
+        {plan?.spots.map((s) => {
           const x = byId.get(s.id);
           return (
             <button

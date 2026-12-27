@@ -4,12 +4,13 @@
  * Files are fetched and decoded while the loading screen shows, so the first press already answers at once.
  * Browsers only allow sound after a key press or click, so nothing plays until unlock().
  */
+import { frame } from './pieces';
 import { settings } from './settings';
 
 const files = require.context('../sfx', false, /\.mp3$/);
 const names = files.keys().map((k) => k.slice(2, -4));
 const ready = {}, waiting = {};
-let ctx = null, fx, music, room;
+let ctx = null, desk = null, made = null, stands = false, fx, music, room;
 let placeName = '', lastHover = 0;
 
 const decode = (name) => {
@@ -22,34 +23,50 @@ const decode = (name) => {
   return waiting[name];
 };
 /** Everything short. The long ambiences follow once the site is open. */
-export const loadSounds = () => Promise.all(names.filter((n) => !n.startsWith('bed-')).map(decode));
+export const loadSounds = () => Promise.all(names.filter((n) => !n.startsWith('bed-')).map(decode)).then(prepare);
 
 const level = () => {
   const { fx: a, music: b } = settings.get();
   fx.gain.setTargetAtTime(a * a, ctx.currentTime, 0.03);
   music.gain.setTargetAtTime(b * b, ctx.currentTime, 0.3);
 };
-const setup = () => {
+const build = function* () {
   const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return false;
-  ctx = new Audio({ latencyHint: 'interactive' });
-  const out = ctx.createDynamicsCompressor();
+  if (!Audio) return null;
+  const c = new Audio({ latencyHint: 'interactive' });
+  yield;
+  const out = c.createDynamicsCompressor();
   out.threshold.value = -12; out.ratio.value = 6;
-  out.connect(ctx.destination);
-  fx = ctx.createGain(); music = ctx.createGain();
+  out.connect(c.destination);
+  fx = c.createGain(); music = c.createGain();
   fx.connect(out); music.connect(out);
   // The room: two seconds of a wide stone valley.
-  const len = Math.floor(ctx.sampleRate * 2.4), ir = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let c = 0; c < 2; c += 1) {
-    const d = ir.getChannelData(c);
+  const len = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, len, c.sampleRate);
+  for (let side = 0; side < 2; side += 1) {
+    const d = ir.getChannelData(side);
     let low = 0;
     for (let i = 0; i < len; i += 1) { const t = i / len; low += ((Math.random() * 2 - 1) - low) * (0.42 - 0.36 * t); d[i] = low * (1 - t) ** 3; }
+    yield;
   }
-  room = ctx.createConvolver();
+  room = c.createConvolver();
   room.buffer = ir;
-  const wet = ctx.createGain();
+  const wet = c.createGain();
   wet.gain.value = 0.55;
   room.connect(wet).connect(fx);
+  return c;
+};
+const step = () => { const s = desk.next(); if (s.done && !stands) { stands = true; made = s.value; } return !stands; };
+/** The desk is built behind the loading moon, a step in each frame, so that the first press does not have to wait for it. It sleeps until then. */
+const prepare = async () => {
+  if (desk) return;
+  desk = build();
+  while (step()) await frame();
+};
+const setup = () => {
+  desk = desk || build();
+  while (!stands) step();
+  if (!made) return false;
+  ctx = made;
   level();
   settings.on(level);
   document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend() : ctx.resume()));

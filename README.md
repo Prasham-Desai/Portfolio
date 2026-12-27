@@ -10,7 +10,8 @@ Portfolio site that plays like a game menu: a title screen on a moonlit lake, a 
 - Three.js, loaded lazily, for the game on `/play`: rules and camera in `src/lib/garden.js`, the walled garden in `gardenBuild.js`, the forest round it in `gardenOutside.js`, the pond in `gardenPond.js`, and shared shapes and materials in `gardenKit.js`
 - Three.js again for "What I built" in the case studies: every system is a small working model you can play with. `src/lib/toys/stage.js` is the stage they share, and the other files there hold the models
 - Web Audio for sound: recorded samples in `src/sfx/`, layered and mixed in `src/lib/sound.js`
-- GSAP for entrances, Lenis for smooth scrolling on the long pages
+- Kept smooth on slower computers by staying out of the way of the animations: long work runs a few milliseconds at a time (`src/lib/pieces.js`), 3D scenes are compiled and drawn once before anyone sees them (`prepare.js`), and the garden lays out the next nights behind its menus. Arrivals are played by the browser itself (`arrive.js`)
+- GSAP for the other animations, Lenis for smooth scrolling on the long pages
 - EmailJS for the contact form
 - Self-hosted fonts: Cormorant SC (headings) and Alegreya Sans (text)
 - Deployed to Cloudflare as static assets (`wrangler.toml`, which serves `build/`)
@@ -131,13 +132,14 @@ python -I scripts/toy-colours.py <original textures> src/art/toys
 | Move, select, back | Arrows, Enter, Esc | D-pad, A, B | Tap |
 | Previous or next tab | Q / E | LB / RB | Swipe |
 | Options | O | Menu | Button at the top |
-| Garden: walk, run | WASD or click, Shift | Stick, A | Drag, drag further |
-| Garden: pebble, warden thoughts | Space, T | X, Y | Buttons |
-| Garden: snuff a warden's lamp from behind | E | B | Button that appears |
+| Garden: walk, run | WASD or click, Shift | Stick, A | Joystick, hold Run |
+| Garden: pebble, warden thoughts | Space, T | X, Y | Hold Pebble and slide to aim, eye button |
+| Garden: snuff a warden's lamp from behind | E | B | Snuff button |
 
 ## Accessibility and performance notes
 
 - With "reduce motion" on (in the system or in Options) there is no film, drift, parallax or entrance animation.
 - Without WebGL the pictures are shown as they are, and the game says why it cannot start. All content stays available.
 - The backdrop and the game stop drawing when the tab is hidden, and lower their resolution if a device struggles.
-- Phones are designed for portrait; in landscape they ask to be turned.
+- Phones are designed for portrait; in landscape they ask to be turned. The garden is the other way round: phones and tablets play it in landscape, and it pauses while they are upright.
+- On touch screens the backdrop is sized once from the whole screen (`src/lib/sky.js`), so it does not move when the browser's address bar slides away.

@@ -13,6 +13,7 @@ import Boot from './ui/Boot';
 import Cursor from './ui/Cursor';
 import Options from './ui/Options';
 import Prompts from './ui/Prompts';
+import Turn from './ui/Turn';
 import Wipe from './ui/Wipe';
 import Emblem, { Loader } from './ui/Emblem';
 import Title from './screens/Title';
@@ -187,7 +188,8 @@ const Root = () => {
       {stage !== 'boot' && <Shell />}
       {stage !== 'ready' && <Boot place={first.current} onReveal={() => setStage((s) => (s === 'boot' ? 'reveal' : s))} onDone={() => setStage('ready')} />}
       <Cursor />
-      <div className="turn" role="status"><i aria-hidden="true" /><strong>Turn your phone upright</strong><p>This world is made for portrait.</p></div>
+      {/* The garden is the one place that is held sideways; it asks for that itself. */}
+      {pathname !== '/play' && <Turn title="Turn your phone upright" say="This part of the world is made for portrait." />}
     </>
   );
 };
