@@ -37,6 +37,7 @@ const GraphicsPanel = ({ onClose }) => {
           <span className="sr" role="status">{copied ? 'Address copied' : ''}</span>
         </div>
       )}
+      {!g.on && g.windows && !!g.browser.page && g.browser.name !== 'Firefox' && <p className="boot-also">Already on? Right-click the shortcut you open {g.browser.name} with, choose Properties, and delete <code>--disable-gpu</code> from Target if it is there.</p>}
       <div className="row"><button type="button" className="btn btn-main" data-first data-sfx="back" onClick={onClose}>{g.on ? 'Done' : 'Continue without it'}</button></div>
     </div>
   );

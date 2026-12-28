@@ -15,6 +15,7 @@ import Contact from '../screens/Contact';
 import Resume from '../screens/Resume';
 import Systems from '../screens/Systems';
 import { projects } from '../data/projects';
+import { rehearseTree } from './treeScene';
 
 const SCREENS = [['/systems', Systems], ['/about', About], ['/resume', Resume], ['/careers', Careers], ['/contact', Contact], [`/project/${projects[0].id}`, CaseStudy, '/project/:id']];
 // Small things that fade by themselves: key hints, diamonds, fine lines. Each is drawn on the page and on a layer of its own.
@@ -34,7 +35,7 @@ const markup = (at, Screen, path = at) => {
   const say = console.error;
   // React warns, in development only, that effects do not run in plain markup. That is the point here.
   console.error = () => {};
-  try { return renderToStaticMarkup(<MemoryRouter initialEntries={[at]}><Routes><Route path={path} element={<Screen />} /></Routes></MemoryRouter>); } finally { console.error = say; }
+  try { return renderToStaticMarkup(<MemoryRouter initialEntries={[at]}><Routes><Route path={path} element={<Screen practice />} /></Routes></MemoryRouter>); } finally { console.error = say; }
 };
 
 /** Draws the screens into `box` one by one. `going` tells whether there is still time. */
@@ -55,5 +56,5 @@ export const warm = async (box, going) => {
   }
   box.innerHTML = '';
   // On a slow connection this carries on by itself, and nobody waits for it.
-  if (going() && !navigator.connection?.saveData) await Promise.race([Promise.all([import('../screens/Play'), import('./toys')]).catch(() => {}), new Promise((r) => { setTimeout(r, 1600); })]);
+  if (going() && !navigator.connection?.saveData) await Promise.race([Promise.all([import('../screens/Play'), import('./toys'), rehearseTree()]).catch(() => {}), new Promise((r) => { setTimeout(r, 1600); })]);
 };

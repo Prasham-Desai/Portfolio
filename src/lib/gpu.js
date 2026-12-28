@@ -10,6 +10,7 @@ const browser = () => {
   if (/Edg\//.test(ua)) return { name: 'Edge', page: 'edge://settings/system', steps: ['Open the address below in a new tab.', 'Turn on “Use graphics acceleration when available”.', 'Press Restart, then come back here.'] };
   if (/OPR\//.test(ua)) return { name: 'Opera', page: 'opera://settings/system', steps: ['Open the address below in a new tab.', 'Turn on “Use graphics acceleration when available”.', 'Restart Opera, then come back here.'] };
   if (/Firefox\//.test(ua)) return { name: 'Firefox', page: 'about:preferences#general', steps: ['Open the address below in a new tab and scroll to Performance.', 'Untick “Use recommended performance settings”.', 'Tick “Use hardware acceleration when available”, then restart Firefox.'] };
+  if (navigator.brave) return { name: 'Brave', page: 'brave://settings/system', steps: ['Open the address below in a new tab.', 'Turn on “Use graphics acceleration when available”.', 'Press Relaunch, then come back here.'] };
   if (/Chrome\//.test(ua)) return { name: 'Chrome', page: 'chrome://settings/system', steps: ['Open the address below in a new tab.', 'Turn on “Use graphics acceleration when available”.', 'Press Relaunch, then come back here.'] };
   return { name: 'your browser', page: '', steps: ['Open your browser’s settings and search for “acceleration”.', 'Turn on graphics or hardware acceleration.', 'Restart the browser, then come back here.'] };
 };

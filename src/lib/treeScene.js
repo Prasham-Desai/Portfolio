@@ -3,6 +3,7 @@
  * the light on top of it: the way to the chosen skill with sparks climbing it, and a few falling petals. When a tree opens
  * it grows: the roots spread, wood creeps along every branch, and blossom opens round each skill the light has reached.
  */
+import { gpu } from './gpu';
 import { calm } from './settings';
 import { limbs, nodes } from '../data/skillTree';
 
@@ -25,6 +26,30 @@ const pictureOf = (limb, kind) => {
 const kindNow = () => (window.innerWidth < 620 ? 'vine' : window.innerWidth < 900 || window.innerWidth / window.innerHeight > 1.5 ? 'wide' : 'square');
 /** Fetches the first tree early, so that it is there when the page opens. */
 export const prefetchTree = () => pictureOf(limbs[0].id, kindNow());
+
+let rehearsed = false;
+/**
+ * Draws a little of everything a growing tree is made of, off the page. The first time takes the graphics chip a moment:
+ * the picture is handed over and each way of drawing is prepared. Behind the loading screen nobody sees it wait.
+ */
+export const rehearseTree = async () => {
+  if (rehearsed || !gpu().on || !window.createImageBitmap) return;
+  rehearsed = true;
+  const { soft } = await prefetchTree(), kind = kindNow(), W = kind === 'vine' ? 420 : 1240, H = kind === 'vine' ? 900 : 700;
+  const sheets = [[W / 4, H / 4], [W, H], [W, H]].map(([w, h]) => Object.assign(document.createElement('canvas'), { width: w, height: h })), [m, skin, ctx] = sheets.map((c) => c.getContext('2d'));
+  const ball = (c, stops) => { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); stops.forEach(([at, colour]) => g.addColorStop(at, colour)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); };
+  const line = (c) => { c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(20, 20); c.lineTo(60, 90); c.lineTo(140, 60); c.stroke(); };
+  m.strokeStyle = '#000'; m.shadowColor = '#000'; m.shadowBlur = 4; m.lineWidth = 8;
+  m.save(); m.translate(90, 90); m.scale(40, 24); ball(m, [[0, 'rgba(0,0,0,1)'], [0.62, 'rgba(0,0,0,1)'], [1, 'rgba(0,0,0,0)']]); m.restore();
+  line(m); m.shadowBlur = 0; m.globalAlpha = 0.5; m.fillRect(0, 0, W, H);
+  skin.imageSmoothingQuality = 'high'; skin.drawImage(sheets[0], 0, 0, W, H);
+  skin.globalCompositeOperation = 'source-in'; skin.drawImage(soft, 0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.4; ctx.strokeStyle = '#8fd8c4'; ctx.lineWidth = 3; line(ctx);
+  ctx.save(); ctx.translate(200, 200); ctx.scale(24, 24); ball(ctx, [[0, 'rgba(255, 252, 238, .95)'], [0.28, '#8fd8c4aa'], [1, '#8fd8c400']]); ctx.restore();
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#dbe9e4'; ctx.beginPath(); ctx.ellipse(300, 200, 4, 2, 0.6, 0, 7); ctx.fill();
+  // Asking for a copy makes the browser really draw it, without holding the page.
+  (await Promise.all(sheets.map((c) => createImageBitmap(c)))).forEach((b) => b.close());
+};
 
 // A share of the time goes to the branches, the rest to the last of the blossom.
 const BRANCHES = 0.74, CURVE = 1.7;
@@ -72,7 +97,7 @@ export function createTree(canvas, holder) {
 
   const draw = () => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
     ctx.translate(AIR, AIR);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.globalCompositeOperation = 'lighter';
@@ -125,6 +150,9 @@ export function createTree(canvas, holder) {
       const other = plan?.limb !== next.limb;
       plan = next; mine = nodes.filter((n) => n.limb === next.limb);
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      // Without a graphics chip the light and the growing wood are worked out smaller. The grown tree is a picture, and stays sharp.
+      const fits = (w, h, most) => (gpu().on ? 9 : Math.sqrt(most / (w * h)));
+      dpr = Math.min(dpr, fits(next.w + AIR * 2, next.h + AIR * 2, 7e5));
       canvas.width = Math.round((next.w + AIR * 2) * dpr); canvas.height = Math.round((next.h + AIR * 2) * dpr);
       Object.assign(canvas.style, { left: `${-AIR}px`, top: `${-AIR}px`, width: `${next.w + AIR * 2}px`, height: `${next.h + AIR * 2}px` });
       petals = next.spots.filter((s, i) => i).slice(0, 9).map((s, i) => ({ x: s.x, y: s.y, t: (i * 0.37) % 1, s: 0.05 + (i % 5) / 90, k: i }));
@@ -137,7 +165,7 @@ export function createTree(canvas, holder) {
         const missed = up && !picture;
         picture = img; soft = flat;
         if (grown >= 1 || calm()) { settle(); if (missed) img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out' }); begin(); return; }
-        const q = Math.min(dpr, 1.25);
+        const q = Math.min(window.devicePixelRatio || 1, 1.25, fits(next.picture.width, next.picture.height, 5e5));
         cover.width = Math.round(next.picture.width * q); cover.height = Math.round(next.picture.height * q);
         mask.width = Math.max(1, Math.round(next.picture.width * M)); mask.height = Math.max(1, Math.round(next.picture.height * M));
         place(cover); holder.replaceChildren(cover);

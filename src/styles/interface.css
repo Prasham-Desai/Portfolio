@@ -50,7 +50,8 @@
 /* The lower edge: a hairline that thins out at both ends. */
 .bar::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(180, 214, 210, .42) 18% 82%, transparent); transition: opacity .3s; }
 .bar.is-title::before, .bar.is-title::after { opacity: 0; }
-.is-scrolled .bar::before { background: #050d13; }
+/* Not quite solid: without a graphics chip, Chrome leaves out what a solid bar hides, but at the wrong end of the backdrop. */
+.is-scrolled .bar::before { background: rgba(5, 13, 19, .996); }
 .bar-home { display: inline-flex; align-items: center; gap: .85rem; justify-self: start; min-height: 2.75rem; color: var(--moon); font: 600 1.32rem/1 var(--display); white-space: nowrap; }
 .bar-home .emblem { transition: transform .4s var(--ease); }
 .bar-home:hover .emblem { transform: scale(1.07); }

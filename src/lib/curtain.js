@@ -2,6 +2,8 @@
  * The curtain between the menus and a game: ink that floods the window from where it was touched, with a
  * bright wet edge, and later drains the same way. Drawn at full sharpness by the graphics chip.
  */
+import { gpu } from './gpu';
+
 const VERT = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 const FRAG = `#version 300 es
@@ -53,7 +55,9 @@ export const createCurtain = (canvas) => {
   /** Moves the ink. The promise settles when it has covered, or left, the window. */
   const run = ({ ms, open, from = [0.5, 0.5], dark, tint }) => new Promise((done) => {
     ready();
-    const k = Math.min(1.5, window.devicePixelRatio || 1);
+    // Ink in motion has soft edges: a small chip draws it with fewer pixels, and without a chip fewer still.
+    const chip = gpu(), most = !chip.on ? 2.5e5 : chip.small ? 1.1e6 : 9e6;
+    const k = Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(most / (window.innerWidth * window.innerHeight)));
     canvas.width = Math.round(window.innerWidth * k); canvas.height = Math.round(window.innerHeight * k);
     gl.viewport(0, 0, canvas.width, canvas.height);
     if (!open) seed = Math.random() * 40;

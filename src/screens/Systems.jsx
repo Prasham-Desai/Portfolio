@@ -20,7 +20,7 @@ const last = { window: '', size: null };
 const thisWindow = () => `${window.innerWidth} ${window.innerHeight}`;
 
 /** The skill trees: one for each discipline, always whole and in full view, with the chosen skill told beside it. */
-const Systems = () => {
+const Systems = ({ practice = false }) => {
   const root = useRef(null), box = useRef(null), canvas = useRef(null), art = useRef(null), tree = useRef(null);
   const [limb, setLimb] = useState('unreal');
   const [chosen, setChosen] = useState(() => limbs[0]);
@@ -28,7 +28,8 @@ const Systems = () => {
   const switched = useRef(false);
   const [open, setOpen] = useState(false); // phones only: the sheet with the chosen skill
   // Nothing until it has been measured, which happens before anything is painted: the tree is then laid out once, to size.
-  const [size, setSize] = useState(() => (last.window === thisWindow() ? last.size : null));
+  // The loading screen only practises drawing the page, from markup that is never measured, and gets about the right size.
+  const [size, setSize] = useState(() => (practice ? [Math.round(window.innerWidth * (isPhone() ? 0.9 : 0.62)), isPhone() ? 0 : Math.round(window.innerHeight * 0.68)] : last.window === thisWindow() ? last.size : null));
   const [vine, setVine] = useState(isPhone);
   const [fonts, setFonts] = useState(0);
   useEnter(root);

@@ -41,6 +41,7 @@ const Boot = ({ place, onReveal, onDone }) => {
   useEffect(() => {
     let over = false;
     const quick = calm(), world = getWorld(), moon = createMoon(canvas.current);
+    world?.veil(true);
     const image = (src) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = src; });
     const work = [
       document.fonts ? Promise.all(['600 1em "Cormorant SC"', '500 1em "Alegreya Sans"', '700 1em "Alegreya Sans"'].map((f) => document.fonts.load(f))) : null,
@@ -57,6 +58,7 @@ const Boot = ({ place, onReveal, onDone }) => {
     leave.current = (touched) => {
       if (over || shown < 1) return;
       over = true;
+      world?.veil(false);
       if (touched) { unlock(); setTimeout(() => play('start'), 40); }
       if (quick) { reveal.current(); done.current(); return; }
       gsap.timeline({ onComplete: () => done.current() })
@@ -98,6 +100,7 @@ const Boot = ({ place, onReveal, onDone }) => {
     ['keydown', 'pointerdown', 'pad-start'].forEach((n) => window.addEventListener(n, key));
     return () => {
       over = true;
+      world?.veil(false);
       cancelAnimationFrame(frame); clearTimeout(safety); clearInterval(turn); moon?.stop();
       ['keydown', 'pointerdown', 'pad-start'].forEach((n) => window.removeEventListener(n, key));
     };

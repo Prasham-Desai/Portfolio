@@ -3,6 +3,7 @@
  * over still water that mirrors it. One picture, one shader.
  */
 import moonUrl from '../art/moon.webp';
+import { gpu } from './gpu';
 
 const VERT = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
@@ -111,12 +112,25 @@ export const createMoon = (canvas) => {
   };
   im.src = moonUrl;
   // Where the moon hangs, and how large: shared with the ring drawn around it (styles/interface.css, .boot-ring).
-  const place = { x: 0, y: 0.26, r: 0.42 };
+  const place = { x: 0, y: 0.26, r: 0.42 }, light = !gpu().on;
+  let low = null;
   const size = () => {
     const k = Math.min(1.5, window.devicePixelRatio || 1);
     canvas.width = Math.round(canvas.clientWidth * k); canvas.height = Math.round(canvas.clientHeight * k);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (!light && !gpu().small) return;
+    // Without a graphics chip the sky is worked out small and stretched. The moon itself stays sharp.
+    // A small chip does so only while the start screen fades, when it has the next scene to draw as well.
+    const f = Math.min(1, Math.sqrt((light ? 3.4e5 : 1e6) / (canvas.width * canvas.height || 1)));
+    if (low) { gl.deleteFramebuffer(low.fb); gl.deleteTexture(low.tex); }
+    low = { w: Math.max(2, Math.round(canvas.width * f)), h: Math.max(2, Math.round(canvas.height * f)), fb: gl.createFramebuffer(), tex: gl.createTexture() };
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, low.tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, low.w, low.h);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, low.fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, low.tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
+  const fill = (w, h) => { gl.viewport(0, 0, w, h); gl.uniform2f(u.uRes, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   size();
   window.addEventListener('resize', size);
   let star = null, next = 1.2;
@@ -126,10 +140,20 @@ export const createMoon = (canvas) => {
       has += (want - has) * 0.06;
       if (time > next) { star = { t: time, x: 0.4 + Math.random() * 1.5, y: 0.55 + Math.random() * 0.45, d: 0.7 + Math.random() * 0.5 }; next = time + 2.6 + Math.random() * 3.4; }
       const p = star ? (time - star.t) / star.d : 1;
-      gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform2f(u.uAt, place.x, place.y);
+      gl.uniform2f(u.uAt, place.x, place.y);
       gl.uniform1f(u.uTime, time); gl.uniform1f(u.uFull, full); gl.uniform1f(u.uR, place.r); gl.uniform1f(u.uHas, has); gl.uniform1f(u.uGo, go);
       if (p < 1) gl.uniform4f(u.uStar, star.x - p * 1.5, star.y - p * 0.87, 0.55 * Math.sin(p * Math.PI) + 0.05, Math.sin(p * Math.PI)); else gl.uniform4f(u.uStar, 0, 0, 0, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const w = canvas.width, h = canvas.height;
+      if (!low || (!light && !go)) { fill(w, h); return; }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, low.fb); fill(low.w, low.h);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, low.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, low.w, low.h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (go > 0) return;
+      const half = Math.min(w, h) / 2, r = place.r * half * 1.04;
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(w / 2 + place.x * half - r), Math.floor(h / 2 + place.y * half - r), Math.ceil(r * 2), Math.ceil(r * 2));
+      fill(w, h);
+      gl.disable(gl.SCISSOR_TEST);
     },
     stop() { dead = true; window.removeEventListener('resize', size); },
   };

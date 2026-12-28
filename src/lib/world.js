@@ -6,6 +6,7 @@
  */
 import { gsap } from 'gsap';
 import { calm, finePointer } from './settings';
+import { gpu } from './gpu';
 import { onSky, sky } from './sky';
 
 const art = require.context('../art', false, /\.(webp|mp4)$/);
@@ -254,14 +255,39 @@ export function createWorld(canvas) {
     return job;
   };
 
-  let cur = null, next = null, mix = 0, plain = false, wanted = 0, W = 1, H = 1, scale = 1, ease = 0, resting = false;
+  let cur = null, next = null, mix = 0, plain = false, wanted = 0, W = 1, H = 1, scale = 1, ease = gpu().small ? 2 : 0, resting = false; // a small chip starts where it would settle anyway
   let video = null, rolling = null, ordered = null;
+  // While the start screen covers everything, the scene behind it is drawn a few times to have it ready, and then waits.
+  let veiled = false, readied = 0;
   const look = { x: 0, y: 0, tx: 0, ty: 0 }, hand = { x: 9, y: 9 };
+  /*
+   * Without a graphics chip the processor works out every pixel. Showing a large picture costs it little, but working
+   * one out sixty times a second is too much. So a picture at rest is kept, and freshened a few rows at a time: it stays
+   * sharp and the water still moves. While the picture itself moves, a smaller one is drawn and stretched.
+   */
+  let light = !gpu().on, sheets = null, work = 2.4e5, row = 0, whole = false, blank = true, was = '';
+  const sheet = (w, h) => {
+    const tex = gl.createTexture(), fb = gl.createFramebuffer();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { fb, w, h, drop: () => { gl.deleteFramebuffer(fb); gl.deleteTexture(tex); } };
+  };
+  const paper = () => {
+    if (sheets && sheets.full.w === W && sheets.full.h === H) return sheets;
+    sheets?.full.drop(); sheets?.low.drop();
+    const k = Math.min(1, Math.sqrt(5.1e5 / (W * H)));
+    sheets = { full: sheet(W, H), low: sheet(Math.max(2, Math.round(W * k)), Math.max(2, Math.round(H * k))) };
+    row = 0; whole = false; blank = true;
+    return sheets;
+  };
   const drops = new Float32Array(DROPS * 4), taps = new Float32Array(TAPS * 4);
   const from = [0.5, 0.5];
   const stars = new Float32Array(STARS * 4), falls = Array.from({ length: STARS }, () => ({ at: 0, long: 0 }));
   let dropAt = 0, tapAt = 0, lastDrop = [0, 0];
-  let pulse = 0, time = Math.random() * 60, last = 0, frame = 0, slow = 0, frames = 0;
+  let pulse = 0, time = Math.random() * 60, last = 0, frame = 0, slow = 0, frames = 0, stuck = 0;
   const watchers = new Set();
   const portrait = () => sky.upright;
   // Under a thumb the picture holds still: no sway, no bending, and one place melts into the next.
@@ -271,7 +297,7 @@ export function createWorld(canvas) {
   const pick = (base, tall) => {
     const w = sky.w * sharp(), h = sky.h * sharp();
     const need = tall ? Math.max(w, h * 9 / 16) : Math.max(w, h * 16 / 9), name = tall ? `${base}-tall` : base;
-    return (need <= (tall ? 1000 : 1500) && file(`${name}-small.webp`)) || (!tall && need <= 2300 && file(`${name}-mid.webp`)) || file(`${name}.webp`);
+    return (need <= (tall ? 1000 : 1500) && file(`${name}-small.webp`)) || (!tall && need <= (light ? 2700 : 2300) && file(`${name}-mid.webp`)) || file(`${name}.webp`);
   };
 
   const source = (name) => {
@@ -336,7 +362,7 @@ export function createWorld(canvas) {
 
   // ---------------------------------------------------------------- the opening shot
   const filmUrl = file('title.mp4');   // the opening shot, at the size of a 1440p screen
-  const canRoll = () => filmUrl && !portrait() && !calm() && finePointer() && !navigator.connection?.saveData;
+  const canRoll = () => filmUrl && !light && !portrait() && !calm() && finePointer() && !navigator.connection?.saveData;
   /** Loads the opening shot. It ends exactly on the still picture. */
   const loadFilm = () => new Promise((done) => {
     if (!canRoll()) { done(false); return; }
@@ -414,6 +440,7 @@ export function createWorld(canvas) {
     if (next) { mix += dt / 1.7; if (mix >= 1) { cur = next; next = null; mix = 0; plain = false; } }
     if (cur.ease < 1) cur.ease = Math.min(1, cur.ease + dt * 0.6);
     const idle = calm() || touch ? 0 : 1;
+    if (light) look.tx = look.ty = 0;
     look.x += (look.tx + Math.sin(time * 0.23) * 0.22 * idle - look.x) * Math.min(1, dt * 2.2);
     look.y += (look.ty + Math.sin(time * 0.17) * 0.16 * idle - look.y) * Math.min(1, dt * 2.2);
     pulse *= Math.exp(-dt * 0.9);
@@ -424,22 +451,40 @@ export function createWorld(canvas) {
       const f = falls[i];
       if (time > f.at + f.long) { f.at = time + 2.5 + Math.random() * 8; f.long = 0.6 + Math.random() * 0.6; f.dir = Math.random() < 0.7 ? 1 : -1; f.x = f.dir > 0 ? 0.35 + Math.random() * 0.65 : Math.random() * 0.6; f.y = 0.03 + Math.random() * 0.25; f.go = 0.22 + Math.random() * 0.2; }
       const t = (time - f.at) / f.long;
-      stars.set(t > 0 && t < 1 ? [f.x - f.dir * t * f.go * 0.88, f.y + t * f.go * 0.47 * 1.78, f.dir, Math.sin(t * Math.PI)] : [0, 0, 0, 0], i * 4);
+      stars.set(t > 0 && t < 1 && !light ? [f.x - f.dir * t * f.go * 0.88, f.y + t * f.go * 0.47 * 1.78, f.dir, Math.sin(t * Math.PI)] : [0, 0, 0, 0], i * 4);
     }
     filmFrame();
-    gl.viewport(0, 0, W, H);
     gl.disable(gl.BLEND);
     gl.useProgram(main.pr);
     gl.bindVertexArray(quad);
     const u = main.u;
-    gl.uniform2f(u.uRes, W, H);
     gl.uniform2f(u.uLook, look.x, look.y);
     gl.uniform2f(u.uFrom, from[0], from[1]);
     gl.uniform4fv(u.uDrop, drops); gl.uniform4fv(u.uTap, taps); gl.uniform4fv(u.uStar, stars);
-    gl.uniform1f(u.uPx, 1 / H); gl.uniform1i(u.uEase, ease);
+    gl.uniform1i(u.uEase, light ? 2 : ease);
     gl.uniform1f(u.uTime, time); gl.uniform1f(u.uMix, next ? mix * mix * (3 - 2 * mix) : 0); gl.uniform1f(u.uPulse, pulse); gl.uniform1f(u.uPlain, plain ? 1 : 0);
+    const own = light && !calm() ? paper() : null; // before the pictures are handed over: making one borrows their place
     send(cur, 'A'); send(next || cur, 'B');
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const fill = (w, h) => { gl.viewport(0, 0, w, h); gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uPx, 1 / h); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    if (own) {
+      const { full, low } = own, c = (next || cur).cam, now = `${(next || cur).key} ${c.x} ${c.y} ${c.zoom}`;
+      const moving = blank || !!next || now !== was;
+      was = now; blank = false;
+      if (moving) { whole = false; row = 0; gl.bindFramebuffer(gl.FRAMEBUFFER, low.fb); fill(low.w, low.h); } else {
+        const rows = Math.min(H, Math.max(8, Math.ceil(work / W)));
+        gl.bindFramebuffer(gl.FRAMEBUFFER, full.fb);
+        gl.enable(gl.SCISSOR_TEST); gl.scissor(0, row, W, rows);
+        fill(W, H);
+        gl.disable(gl.SCISSOR_TEST);
+        row += rows;
+        if (row >= H) { row = 0; whole = true; }
+      }
+      const from = whole ? full : low;
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, from.w, from.h, 0, 0, W, H, gl.COLOR_BUFFER_BIT, whole ? gl.NEAREST : gl.LINEAR);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, W, H);
+    } else fill(W, H);
     if (!calm()) {
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(dust.pr); gl.bindVertexArray(motes);
@@ -462,7 +507,7 @@ export function createWorld(canvas) {
   /** Lets something fall on the lake at a point of the screen, 0–1. Nothing happens where there is no water. */
   const drop = (x, y, strength = 0.5) => {
     const q = next || cur;
-    if (!q?.sea || calm()) return;
+    if (!q?.sea || light || calm()) return;
     const s = span(q, q.cam.zoom), f = held(q), v = f[1] + (y - 0.5) * s[1];
     if (v < q.sea + 0.012) return;
     drops.set([f[0] + (x - 0.5) * s[0], v, 0, strength], dropAt * 4);
@@ -477,11 +522,12 @@ export function createWorld(canvas) {
     const real = (now - (last || now)) / 1000, dt = Math.min(0.05, real);
     last = now;
     draw(dt);
+    if (veiled && cur && !next && (readied += 1) > 3) return;
     // If the machine cannot keep up, drop the costly extras first (mist, spare ripples) and keep the picture sharp.
-    if (real > 0 && real < 0.2 && !rolling) { frames += 1; if (real > 0.021) slow += 1; if (frames >= 70) { if (slow > 32) { if (ease < 2) ease += 1; else if (scale > 0.75) { scale *= 0.87; resize(); } } frames = slow = 0; } }
+    if (real > 0 && real < 0.2 && !rolling) { frames += 1; if (real > 0.021) slow += 1; if (frames >= 70) { if (slow > (light ? 9 : 32)) { if (light) work = Math.max(4e4, work * 0.65); else if (ease < 2) ease += 1; else if (scale > 0.76) { scale *= 0.87; resize(); } else if (finePointer() && (stuck += 1) > 2) { light = true; scale = 1; resize(); } } else stuck = 0; frames = slow = 0; } }
     if (!calm() && !document.hidden && !resting) frame = requestAnimationFrame(loop);
   };
-  function wake() { if (!frame && !resting) { last = 0; frame = requestAnimationFrame(loop); } }
+  function wake() { if (!frame && !resting && !(veiled && readied > 3)) { last = 0; frame = requestAnimationFrame(loop); } }
 
   const fits = () => document.scrollingElement.scrollHeight <= window.innerHeight + 4;
   window.addEventListener('pointermove', (e) => {
@@ -495,7 +541,7 @@ export function createWorld(canvas) {
   window.addEventListener('pointerdown', (e) => {
     const x = e.clientX / sky.w, y = e.clientY / sky.h;
     from[0] = x; from[1] = y;   // the next place opens from here
-    if (calm() || touch) return;
+    if (calm() || touch || light) return;
     drop(x, y, 0.55);
     taps.set([x, y, 0, 1], tapAt * 4);
     tapAt = (tapAt + 1) % TAPS;
@@ -519,6 +565,8 @@ export function createWorld(canvas) {
     skip: () => rolling?.end(true),
     /** The lights swell once: something good happened. */
     pulse: () => { pulse = 1; wake(); },
+    /** The start screen covers the scene, or lets go of it. */
+    veil: (on) => { veiled = on; readied = 0; wake(); },
     /** Stops drawing while another scene covers the whole window. */
     rest: (on) => { resting = on; if (!on) wake(); },
     watch: (f) => { watchers.add(f); if (calm()) f(place); return () => watchers.delete(f); },

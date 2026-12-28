@@ -36,6 +36,11 @@ export async function createGarden(box, { onChange, onClock, gone }) {
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch { return null; }
   const rich = finePointer() && chip.on && !chip.small;
   let ratio = Math.min(window.devicePixelRatio || 1, rich ? 1.6 : finePointer() ? 1 : 1.7);
+  // Without a graphics chip the garden starts small, instead of crawling until it has shrunk by itself.
+  const least = chip.on ? 0.62 : 0.24;
+  // A small chip on a large monitor starts at about the pixels of a full HD screen, which it can keep smooth.
+  if (chip.on && chip.small && finePointer()) ratio = Math.min(ratio, Math.sqrt(2.3e6 / (window.innerWidth * window.innerHeight)));
+  if (!chip.on) ratio = Math.max(least, Math.min(ratio, Math.sqrt(3e5 / (window.innerWidth * window.innerHeight))));
   renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
@@ -614,7 +619,7 @@ export async function createGarden(box, { onChange, onClock, gone }) {
     if (real > beat.refresh * (beat.every + 0.5)) beat.late += 1;
     if (real > 0.0215) beat.slow += 1;
     if (beat.seen < 80) return;
-    if (beat.late > 8 && beat.refresh * (beat.every + 1) < 0.0215) { beat.every += 1; beat.calm = 0; } else if (beat.slow > 36 && ratio > 0.62) { // soften the picture before the motion ever suffers
+    if (beat.late > 8 && beat.refresh * (beat.every + 1) < 0.0215) { beat.every += 1; beat.calm = 0; } else if (beat.slow > 36 && ratio > least) { // soften the picture before the motion ever suffers
       ratio *= 0.84;
       if (ratio < 0.95 && composer) { composer.dispose(); composer = null; }
       renderer.setPixelRatio(ratio); resize();
@@ -738,7 +743,17 @@ export async function createGarden(box, { onChange, onClock, gone }) {
   const going = () => !gone?.();
   for (const t of Object.values(kit.pics)) { if (going()) { renderer.initTexture(t); await breath(); } }
   await ready.compile(scene, camera, scene, { target: composer?.renderTarget1 || null, going });
-  await ready.rehearse(scene, () => { renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(composer?.renderTarget1 || null); renderer.render(scene, camera); renderer.setRenderTarget(null); }, going);
+  // Drawn into a single point: what counts is that everything has been drawn, and a large window would take long over it.
+  const inPoint = (draw) => {
+    const target = composer?.renderTarget1 || null;
+    if (target) { target.scissor.set(0, 0, 1, 1); target.scissorTest = true; } else { renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); }
+    renderer.setRenderTarget(target);
+    try { draw(); } finally {
+      renderer.setRenderTarget(null);
+      if (target) { target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height); } else renderer.setScissorTest(false);
+    }
+  };
+  await ready.rehearse(scene, () => { renderer.shadowMap.needsUpdate = true; inPoint(() => renderer.render(scene, camera)); }, going);
   if (going()) { await nextFrame(); renderer.shadowMap.needsUpdate = true; render(); await nextFrame(); }
   if (!going()) { api.stop(); return null; }
   open = true;

@@ -1,0 +1,4 @@
+# Files under /static carry a fingerprint in their name, so a copy a browser already has can be used at once.
+# It is checked again in the background after a day.
+/static/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
